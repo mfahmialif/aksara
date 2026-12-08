@@ -80,9 +80,10 @@ export default function KeepNoteModal({
     const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
     const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
     const [isRequestInFlight, setIsRequestInFlight] = useState(false);
-    const [autoFocusBodyOnNew, setAutoFocusBodyOnNew] = useState(false);
+    const [autoFocusTitleOnNew, setAutoFocusTitleOnNew] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
 
+    const titleInputRef = useRef<HTMLInputElement>(null);
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
     const isDirtyRef = useRef(false);
     const dirtyVersionRef = useRef(0);
@@ -153,13 +154,22 @@ export default function KeepNoteModal({
         };
     }, [title, category, isPinned, deadline, reminderDays, noteType, htmlContent, checklist, drawingData]);
 
+    useEffect(() => {
+        if (!autoFocusTitleOnNew || !canEdit || !isOpen) return;
+        const timer = setTimeout(() => {
+            titleInputRef.current?.focus();
+            setAutoFocusTitleOnNew(false);
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [autoFocusTitleOnNew, canEdit, isOpen]);
+
     // Parse note content ONLY when modal opens or switches to a different note.
     // Never reset local typing state when a brand-new draft receives its server-assigned UUID.
     useEffect(() => {
         if (!isOpen) {
             initializedKeyRef.current = null;
             createdNoteIdRef.current = null;
-            setAutoFocusBodyOnNew(false);
+            setAutoFocusTitleOnNew(false);
             setIsClosing(false);
             return;
         }
@@ -187,7 +197,7 @@ export default function KeepNoteModal({
         initializedKeyRef.current = incomingKey;
         activeNoteRef.current = note;
         setActiveNote(note);
-        setAutoFocusBodyOnNew(incomingKey === '__new__' && canEdit);
+        setAutoFocusTitleOnNew(incomingKey === '__new__' && canEdit);
 
         const nextTitle = note.title || '';
         const nextCategory: 'regular' | 'task' = note.category || 'regular';
@@ -1191,6 +1201,7 @@ export default function KeepNoteModal({
                     {/* 2. Baru Isi Judul */}
                     <div className="shrink-0">
                         <input
+                            ref={titleInputRef}
                             type="text"
                             value={title}
                             maxLength={255}
@@ -1296,7 +1307,6 @@ export default function KeepNoteModal({
                                             triggerAutoSave({ htmlContent: newHtml });
                                         }}
                                         editable={canEdit}
-                                        autoFocus={autoFocusBodyOnNew}
                                         placeholder="Ketik teks catatan Anda di sini..."
                                         className={isFullscreen ? 'flex-1 min-h-0' : 'min-h-[260px]'}
                                     />
@@ -1311,7 +1321,6 @@ export default function KeepNoteModal({
                                         triggerAutoSave({ checklist: newChecklist });
                                     }}
                                     editable={canEdit}
-                                    autoFocus={autoFocusBodyOnNew}
                                     className="min-h-[220px]"
                                 />
                             )}
