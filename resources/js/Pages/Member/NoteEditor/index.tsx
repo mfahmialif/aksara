@@ -38,6 +38,10 @@ export default function NoteEditor({
     // Local reactive app and groups state for instant optimistic updates without page reloads
     const [localApp, setLocalApp] = useState<NoteApp>(app);
     const [localGroups, setLocalGroups] = useState<NoteGroup[]>(groups);
+    const localAppRef = useRef<NoteApp>(app);
+    const localGroupsRef = useRef<NoteGroup[]>(groups);
+    useEffect(() => { localAppRef.current = localApp; }, [localApp]);
+    useEffect(() => { localGroupsRef.current = localGroups; }, [localGroups]);
     const topicLabel = localApp.topic_label || 'Topik';
 
     const isCollaborator = Boolean(
@@ -85,11 +89,14 @@ export default function NoteEditor({
     };
 
     useEffect(() => {
+        localAppRef.current = app;
+        localGroupsRef.current = groups;
         setLocalApp(app);
         setLocalGroups(groups);
-        if (keepModalNote && keepModalNote.id && keepModalNote.id !== '0') {
+        const currentModal = keepModalNoteRef.current;
+        if (currentModal && currentModal.id && currentModal.id !== '0') {
             const all = groups.flatMap((g) => g.notes || []);
-            const updated = all.find((n) => n.id === keepModalNote.id);
+            const updated = all.find((n) => n.id === currentModal.id);
             if (updated) {
                 setKeepModalNote(updated);
             }
@@ -134,7 +141,7 @@ export default function NoteEditor({
             } else {
                 url.searchParams.set('group_id', id);
             }
-            window.history.replaceState({}, '', url.pathname + (url.search || ''));
+            window.history.replaceState(window.history.state || {}, '', url.pathname + (url.search || ''));
         }
     };
 
@@ -149,6 +156,24 @@ export default function NoteEditor({
     });
     const [mobileTopicDrawerOpen, setMobileTopicDrawerOpen] = useState(false);
 
+    // Sync updated client-side groups/app into Inertia's base history entry so Back/Forward never restores stale props
+    const syncInertiaPropsToHistory = () => {
+        if (typeof window === 'undefined') return;
+        if (window.history.state?.aksaraModal) return;
+        router.replace({
+            preserveState: true,
+            preserveScroll: true,
+            props: (currentProps) => ({
+                ...currentProps,
+                app: localAppRef.current,
+                groups: localGroupsRef.current,
+            }),
+        });
+    };
+
+    const expectingModalPopRef = useRef(false);
+    const expectingModalPopTimerRef = useRef<NodeJS.Timeout | null>(null);
+
     // Helper to push history state for modals (so mobile back button closes modal instead of leaving page)
     const pushModalState = (modalName: string, url?: string) => {
         if (typeof window === 'undefined') return;
@@ -159,10 +184,18 @@ export default function NoteEditor({
     const popModalStateIfActive = (modalName: string, fallbackUrl?: string) => {
         if (typeof window === 'undefined') return;
         if (window.history.state?.aksaraModal === modalName) {
+            expectingModalPopRef.current = true;
+            if (expectingModalPopTimerRef.current) {
+                clearTimeout(expectingModalPopTimerRef.current);
+            }
+            expectingModalPopTimerRef.current = setTimeout(() => {
+                expectingModalPopRef.current = false;
+            }, 500);
             window.history.back();
         } else if (fallbackUrl) {
             const currentState = window.history.state || {};
             window.history.replaceState({ ...currentState, aksaraModal: undefined }, '', fallbackUrl);
+            syncInertiaPropsToHistory();
         }
     };
 
@@ -283,9 +316,22 @@ export default function NoteEditor({
         }
     }, []);
 
-    // Intercept hardware/mobile back button to close any active modal
+    // Intercept popstate in CAPTURE phase (before Inertia's bubble-phase popstate handler)
+    // so closing modals never triggers Inertia's page.setQuietly(..., { preserveState: false }) with stale props!
     useEffect(() => {
         const handlePopState = (e: PopStateEvent) => {
+            if (expectingModalPopRef.current) {
+                e.stopImmediatePropagation();
+                expectingModalPopRef.current = false;
+                if (expectingModalPopTimerRef.current) {
+                    clearTimeout(expectingModalPopTimerRef.current);
+                    expectingModalPopTimerRef.current = null;
+                }
+                setTimeout(() => {
+                    syncInertiaPropsToHistory();
+                }, 0);
+                return;
+            }
             if (noteShareOpenRef.current) {
                 e.stopImmediatePropagation();
                 setNoteShareOpen(false);
@@ -347,18 +393,26 @@ export default function NoteEditor({
                 return;
             }
             if (keepModalNoteRef.current) {
-                flushKeepModalRef.current?.();
+                e.stopImmediatePropagation();
+                const flushPromise = flushKeepModalRef.current?.();
                 keepModalNoteRef.current = null;
                 setKeepModalNote(null);
                 const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
                 window.history.replaceState({ ...window.history.state, aksaraModal: undefined }, '', baseUrl);
+                if (flushPromise) {
+                    flushPromise.finally(() => {
+                        syncInertiaPropsToHistory();
+                    });
+                } else {
+                    setTimeout(() => syncInertiaPropsToHistory(), 0);
+                }
                 return;
             }
         };
 
-        window.addEventListener('popstate', handlePopState);
+        window.addEventListener('popstate', handlePopState, true);
         return () => {
-            window.removeEventListener('popstate', handlePopState);
+            window.removeEventListener('popstate', handlePopState, true);
         };
     }, []);
 
@@ -413,6 +467,7 @@ export default function NoteEditor({
         });
 
     const handleSelectNote = (note: Note) => {
+        keepModalNoteRef.current = note;
         setKeepModalNote(note);
         if (typeof window !== 'undefined') {
             const targetUrl = is_public_view
@@ -432,58 +487,65 @@ export default function NoteEditor({
     };
 
     const handleNoteCreated = (newNote: Note) => {
-        setLocalGroups((prevGroups) =>
-            prevGroups.map((g) => {
-                if (g.id === newNote.note_group_id) {
-                    const existingIndex = (g.notes || []).findIndex((n) => n.id === newNote.id);
-                    if (existingIndex >= 0) {
-                        const updatedNotes = [...(g.notes || [])];
-                        updatedNotes[existingIndex] = { ...updatedNotes[existingIndex], ...newNote };
-                        return { ...g, notes: updatedNotes };
-                    }
-                    return { ...g, notes: [newNote, ...(g.notes || [])] };
+        const nextGroups = localGroupsRef.current.map((g) => {
+            if (g.id === newNote.note_group_id) {
+                const existingIndex = (g.notes || []).findIndex((n) => n.id === newNote.id);
+                if (existingIndex >= 0) {
+                    const updatedNotes = [...(g.notes || [])];
+                    updatedNotes[existingIndex] = { ...updatedNotes[existingIndex], ...newNote };
+                    return { ...g, notes: updatedNotes };
                 }
-                return g;
-            })
-        );
+                return { ...g, notes: [newNote, ...(g.notes || [])] };
+            }
+            return g;
+        });
+        localGroupsRef.current = nextGroups;
+        setLocalGroups(nextGroups);
         // Only update the open modal note if the modal is still open (don't re-open after closing)
         if (keepModalNoteRef.current !== null) {
+            keepModalNoteRef.current = newNote;
             setKeepModalNote(newNote);
+        } else {
+            syncInertiaPropsToHistory();
         }
         router.flushAll();
     };
 
     const handleNoteUpdated = (updatedNote: Note) => {
-        setLocalGroups((prevGroups) =>
-            prevGroups.map((g) => {
-                const hasNote = (g.notes || []).some((n) => n.id === updatedNote.id);
-                if (g.id === updatedNote.note_group_id) {
-                    if (hasNote) {
-                        return {
-                            ...g,
-                            notes: (g.notes || []).map((n) =>
-                                n.id === updatedNote.id ? { ...n, ...updatedNote } : n
-                            ),
-                        };
-                    } else {
-                        // Note was moved into this group! Add it to the top
-                        return {
-                            ...g,
-                            notes: [updatedNote, ...(g.notes || [])],
-                        };
-                    }
-                } else if (hasNote) {
-                    // Note was moved out of this group! Remove it
+        const nextGroups = localGroupsRef.current.map((g) => {
+            const hasNote = (g.notes || []).some((n) => n.id === updatedNote.id);
+            if (g.id === updatedNote.note_group_id) {
+                if (hasNote) {
                     return {
                         ...g,
-                        notes: (g.notes || []).filter((n) => n.id !== updatedNote.id),
+                        notes: (g.notes || []).map((n) =>
+                            n.id === updatedNote.id ? { ...n, ...updatedNote } : n
+                        ),
+                    };
+                } else {
+                    // Note was moved into this group! Add it to the top
+                    return {
+                        ...g,
+                        notes: [updatedNote, ...(g.notes || [])],
                     };
                 }
-                return g;
-            })
-        );
+            } else if (hasNote) {
+                // Note was moved out of this group! Remove it
+                return {
+                    ...g,
+                    notes: (g.notes || []).filter((n) => n.id !== updatedNote.id),
+                };
+            }
+            return g;
+        });
+        localGroupsRef.current = nextGroups;
+        setLocalGroups(nextGroups);
         if (keepModalNoteRef.current?.id === updatedNote.id) {
-            setKeepModalNote((prev) => (prev ? { ...prev, ...updatedNote } : updatedNote));
+            const merged = { ...keepModalNoteRef.current, ...updatedNote };
+            keepModalNoteRef.current = merged;
+            setKeepModalNote(merged);
+        } else if (keepModalNoteRef.current === null) {
+            syncInertiaPropsToHistory();
         }
         router.flushAll();
     };
@@ -623,6 +685,7 @@ export default function NoteEditor({
             attachments: [],
             collaborators: [],
         };
+        keepModalNoteRef.current = newDraft;
         setKeepModalNote(newDraft);
         if (typeof window !== 'undefined') {
             const targetUrl = is_public_view

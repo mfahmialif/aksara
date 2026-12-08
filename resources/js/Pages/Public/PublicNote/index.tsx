@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Globe, X, Bookmark, BookmarkCheck, ExternalLink, Users } from 'lucide-react';
@@ -30,6 +30,10 @@ export default function PublicNote({
 
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const [previewPdf, setPreviewPdf] = useState<{ id?: string; url: string; name: string } | null>(null);
+    const localNoteRef = useRef(localNote);
+    useEffect(() => { localNoteRef.current = localNote; }, [localNote]);
+    const flushKeepModalRef = useRef<(() => Promise<void>) | null>(null);
+    const expectingModalPopRef = useRef(false);
 
     useEffect(() => {
         setLocalNote(note);
@@ -52,23 +56,54 @@ export default function PublicNote({
     }, [previewImage, previewPdf]);
 
     useEffect(() => {
-        const handlePopState = () => {
+        const handlePopState = (e: PopStateEvent) => {
+            if (expectingModalPopRef.current) {
+                e.stopImmediatePropagation();
+                expectingModalPopRef.current = false;
+                setTimeout(() => {
+                    router.replace({
+                        preserveState: true,
+                        preserveScroll: true,
+                        props: (currentProps) => ({
+                            ...currentProps,
+                            note: localNoteRef.current,
+                        }),
+                    });
+                }, 0);
+                return;
+            }
             if (previewImage) {
+                e.stopImmediatePropagation();
                 setPreviewImage(null);
                 return;
             }
             if (previewPdf) {
+                e.stopImmediatePropagation();
                 setPreviewPdf(null);
                 return;
             }
             if (isEditModalOpen) {
+                e.stopImmediatePropagation();
+                const flushPromise = flushKeepModalRef.current?.();
                 setIsEditModalOpen(false);
+                if (flushPromise) {
+                    flushPromise.finally(() => {
+                        router.replace({
+                            preserveState: true,
+                            preserveScroll: true,
+                            props: (currentProps) => ({
+                                ...currentProps,
+                                note: localNoteRef.current,
+                            }),
+                        });
+                    });
+                }
                 return;
             }
         };
 
-        window.addEventListener('popstate', handlePopState);
-        return () => window.removeEventListener('popstate', handlePopState);
+        window.addEventListener('popstate', handlePopState, true);
+        return () => window.removeEventListener('popstate', handlePopState, true);
     }, [previewImage, previewPdf, isEditModalOpen]);
 
     const handleToggleSave = async () => {
@@ -295,6 +330,10 @@ export default function PublicNote({
                     onClose={() => {
                         setIsEditModalOpen(false);
                         if (typeof window !== 'undefined' && window.history.state?.aksaraModal === 'public-edit') {
+                            expectingModalPopRef.current = true;
+                            setTimeout(() => {
+                                expectingModalPopRef.current = false;
+                            }, 500);
                             window.history.back();
                         }
                     }}
@@ -303,8 +342,12 @@ export default function PublicNote({
                     user={user}
                     systemSettings={system_settings}
                     onNoteUpdated={(updated) => {
+                        localNoteRef.current = updated;
                         setLocalNote(updated);
                         router.flushAll();
+                    }}
+                    onRegisterFlush={(fn) => {
+                        flushKeepModalRef.current = fn;
                     }}
                     onNoteCreated={() => {}}
                     onDeleteNote={() => {
