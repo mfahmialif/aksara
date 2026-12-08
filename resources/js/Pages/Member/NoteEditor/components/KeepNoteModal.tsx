@@ -506,7 +506,7 @@ export default function KeepNoteModal({
         };
     }, [isOpen, onRegisterFlush]);
 
-    // Close handler with smooth exit animation
+    // Close handler with smooth exit animation (keep isClosing=true until parent unmounts modal)
     const handleCloseModal = async () => {
         if (isClosing) return;
         setIsFolderPickerOpen(false);
@@ -515,9 +515,6 @@ export default function KeepNoteModal({
             flushSave(),
             new Promise((resolve) => setTimeout(resolve, 160)),
         ]);
-        if (isMountedRef.current) {
-            setIsClosing(false);
-        }
         onClose();
     };
 
@@ -756,13 +753,13 @@ export default function KeepNoteModal({
             } ${
                 isFullscreen
                     ? 'p-0 bg-white items-stretch justify-stretch'
-                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60 backdrop-blur-[1px]'
+                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60'
             }`}
             onClick={handleCloseModal}
         >
             {/* Modal Dialog Container */}
             <div
-                className={`w-full bg-white flex flex-col transition-all duration-200 ease-out ${
+                className={`w-full bg-white flex flex-col transition-[max-width,max-height,border-radius] duration-200 ease-out ${
                     isClosing ? 'aksara-modal-exit' : 'aksara-modal-enter'
                 } ${
                     isFullscreen
@@ -960,7 +957,7 @@ export default function KeepNoteModal({
                             {/* Action Buttons: Collab, Share, Trash, Pin, Fullscreen, Close */}
                             <div className="flex items-center gap-1">
                                 {canEdit && !isNewNote && (
-                                    <div className="flex items-center gap-1 sm:border-l sm:border-neutral-300 sm:pl-1">
+                                    <div className="flex items-center gap-1 sm:border-l sm:border-neutral-300 sm:pl-1 aksara-panel-enter">
                                         <button
                                             type="button"
                                             onClick={() => onOpenCollab(activeNote)}

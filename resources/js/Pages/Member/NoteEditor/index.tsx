@@ -89,6 +89,9 @@ export default function NoteEditor({
     };
 
     useEffect(() => {
+        if (app === localAppRef.current && groups === localGroupsRef.current) {
+            return;
+        }
         localAppRef.current = app;
         localGroupsRef.current = groups;
         setLocalApp(app);
