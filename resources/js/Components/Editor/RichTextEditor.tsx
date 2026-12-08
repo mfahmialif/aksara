@@ -24,37 +24,39 @@ export default function RichTextEditor({
     placeholder = 'Ketik teks catatan Anda di sini...',
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
-    const isInternalUpdate = useRef(false);
+    const lastEmittedValueRef = useRef<string | null>(null);
 
     // Support both `value` and `content` prop interchangeably
     const incomingValue = value !== undefined ? value : (content ?? '');
 
     useEffect(() => {
-        if (editorRef.current && !isInternalUpdate.current) {
-            const currentHtml = editorRef.current.innerHTML;
-            if (currentHtml !== incomingValue) {
-                const isBlank =
-                    !incomingValue ||
-                    incomingValue === '<p></p>' ||
-                    incomingValue === '<p><br></p>' ||
-                    incomingValue === '<br>' ||
-                    incomingValue.replace(/<[^>]*>/g, '').trim().length === 0;
+        if (!editorRef.current) return;
+        // Skip DOM updates when the incoming prop merely echoes our own input change
+        if (incomingValue === lastEmittedValueRef.current) return;
 
-                editorRef.current.innerHTML = isBlank ? '' : incomingValue;
-            }
+        const isBlank =
+            !incomingValue ||
+            incomingValue === '<p></p>' ||
+            incomingValue === '<p><br></p>' ||
+            incomingValue === '<br>' ||
+            incomingValue.replace(/<[^>]*>/g, '').trim().length === 0;
+
+        const targetHtml = isBlank ? '' : incomingValue;
+        if (editorRef.current.innerHTML !== targetHtml) {
+            editorRef.current.innerHTML = targetHtml;
         }
-        isInternalUpdate.current = false;
+        lastEmittedValueRef.current = incomingValue;
     }, [incomingValue]);
 
     const handleInput = () => {
         if (editorRef.current) {
-            isInternalUpdate.current = true;
             const html = editorRef.current.innerHTML;
             const text = editorRef.current.innerText?.trim();
             const normalized =
                 !text && (!html || html === '<p></p>' || html === '<p><br></p>' || html === '<br>')
                     ? ''
                     : html;
+            lastEmittedValueRef.current = normalized;
             onChange(normalized);
         }
     };

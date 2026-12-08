@@ -14,7 +14,7 @@ import FloatingTopicSidebar from './components/FloatingTopicSidebar';
 import WorkspaceExplorer from './components/WorkspaceExplorer';
 import KeepNoteModal from './components/KeepNoteModal';
 import FolderModal from './components/FolderModal';
-import { getCsrfToken } from '@/utils/csrf';
+import { getCsrfHeaders } from '@/utils/csrf';
 
 export default function NoteEditor({
     app,
@@ -59,14 +59,14 @@ export default function NoteEditor({
         }));
 
         try {
-            const csrfToken = getCsrfToken();
             await fetch(`/app/${localApp.id}`, {
                 method: 'PUT',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     name: localApp.name,
@@ -74,6 +74,7 @@ export default function NoteEditor({
                     topic_label: trimmed,
                 }),
             });
+            router.flushAll();
         } catch {
             // Revert on error
             setLocalApp((prev) => ({
@@ -263,6 +264,8 @@ export default function NoteEditor({
     const keepModalNoteRef = useRef(keepModalNote);
     useEffect(() => { keepModalNoteRef.current = keepModalNote; }, [keepModalNote]);
 
+    const flushKeepModalRef = useRef<(() => Promise<void>) | null>(null);
+
     // Initial note_id handling: push state so Back closes note rather than exiting
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -344,6 +347,8 @@ export default function NoteEditor({
                 return;
             }
             if (keepModalNoteRef.current) {
+                flushKeepModalRef.current?.();
+                keepModalNoteRef.current = null;
                 setKeepModalNote(null);
                 const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
                 window.history.replaceState({ ...window.history.state, aksaraModal: undefined }, '', baseUrl);
@@ -418,6 +423,7 @@ export default function NoteEditor({
     };
 
     const handleCloseKeepModal = () => {
+        keepModalNoteRef.current = null;
         setKeepModalNote(null);
         if (typeof window !== 'undefined') {
             const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
@@ -440,7 +446,11 @@ export default function NoteEditor({
                 return g;
             })
         );
-        setKeepModalNote(newNote);
+        // Only update the open modal note if the modal is still open (don't re-open after closing)
+        if (keepModalNoteRef.current !== null) {
+            setKeepModalNote(newNote);
+        }
+        router.flushAll();
     };
 
     const handleNoteUpdated = (updatedNote: Note) => {
@@ -472,9 +482,10 @@ export default function NoteEditor({
                 return g;
             })
         );
-        if (keepModalNote?.id === updatedNote.id) {
+        if (keepModalNoteRef.current?.id === updatedNote.id) {
             setKeepModalNote((prev) => (prev ? { ...prev, ...updatedNote } : updatedNote));
         }
+        router.flushAll();
     };
 
     const handleTogglePin = async (note: Note) => {
@@ -493,16 +504,17 @@ export default function NoteEditor({
         }
 
         try {
-            const csrfToken = getCsrfToken();
             await fetch(`/notes/${note.id}/pin`, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
             });
+            router.flushAll();
         } catch {
             // Revert on error
             setLocalGroups((prevGroups) =>
@@ -543,17 +555,18 @@ export default function NoteEditor({
         );
 
         try {
-            const csrfToken = getCsrfToken();
             await fetch('/notes/reorder', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({ notes: reorderedNotes }),
             });
+            router.flushAll();
         } catch {
             // ignore network error
         }
@@ -577,17 +590,18 @@ export default function NoteEditor({
         });
 
         try {
-            const csrfToken = getCsrfToken();
             await fetch('/groups/reorder', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({ groups: reorderedGroups }),
             });
+            router.flushAll();
         } catch {
             // ignore network error
         }
@@ -672,14 +686,14 @@ export default function NoteEditor({
 
         if (folderModalState.mode === 'create') {
             try {
-                const csrfToken = getCsrfToken();
                 const response = await fetch(`/app/${app.id}/groups`, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
                         'X-Requested-With': 'XMLHttpRequest',
+                        ...getCsrfHeaders(),
                     },
                     body: JSON.stringify({
                         name: trimmedName,
@@ -697,6 +711,7 @@ export default function NoteEditor({
                         setLocalGroups((prev) => [...prev, newGroup]);
                         setActiveGroupId(newGroup.id);
                     }
+                    router.flushAll();
                 } else {
                     router.post(
                         `/app/${app.id}/groups`,
@@ -724,20 +739,21 @@ export default function NoteEditor({
             );
 
             try {
-                const csrfToken = getCsrfToken();
                 await fetch(`/groups/${groupId}`, {
                     method: 'PUT',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
                         'X-Requested-With': 'XMLHttpRequest',
+                        ...getCsrfHeaders(),
                     },
                     body: JSON.stringify({
                         name: trimmedName,
                         color: updatedColor,
                     }),
                 });
+                router.flushAll();
             } catch {
                 router.put(
                     `/groups/${groupId}`,
@@ -763,16 +779,17 @@ export default function NoteEditor({
         }
 
         try {
-            const csrfToken = getCsrfToken();
             await fetch(`/groups/${groupId}`, {
                 method: 'DELETE',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
             });
+            router.flushAll();
         } catch {
             router.delete(`/groups/${groupId}`, {
                 preserveScroll: true,
@@ -920,6 +937,9 @@ export default function NoteEditor({
                     onNoteUpdated={handleNoteUpdated}
                     onNoteCreated={handleNoteCreated}
                     onDeleteNote={handleDeleteNote}
+                    onRegisterFlush={(fn) => {
+                        flushKeepModalRef.current = fn;
+                    }}
                     onOpenCollab={(n) => {
                         setKeepModalNote(n);
                         setNoteCollabOpen(true);

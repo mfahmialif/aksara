@@ -10,9 +10,10 @@ import PersonalNoteReminder from '@/Components/PersonalNoteReminder';
 import {
     X, Check, AlertCircle, Users, Share2, Trash2,
     FileText, CheckSquare, PenTool, Paperclip, Clock,
-    Folder, Maximize2, Minimize2, Pin, Copy, FolderInput
+    Folder, Maximize2, Minimize2, Pin, Copy, FolderInput, RefreshCw
 } from 'lucide-react';
 import { lockBodyScroll, unlockBodyScroll } from '@/utils/modalScrollLock';
+import { getCsrfHeaders } from '@/utils/csrf';
 
 interface KeepNoteModalProps {
     note: Note | null;
@@ -28,17 +29,15 @@ interface KeepNoteModalProps {
     onDeleteNote: (noteId: string) => void;
     onOpenCollab: (note: Note) => void;
     onOpenShare: (note: Note) => void;
+    onRegisterFlush?: (flushFn: (() => Promise<void>) | null) => void;
 }
 
-function getCsrfToken(): string {
-    return (
-        document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ||
-        document.cookie
-            .split('; ')
-            .find((row) => row.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ||
-        ''
-    );
+function formatDatetimeLocal(value?: string | Date | null): string {
+    if (!value) return '';
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export default function KeepNoteModal({
@@ -55,17 +54,17 @@ export default function KeepNoteModal({
     onDeleteNote,
     onOpenCollab,
     onOpenShare,
+    onRegisterFlush,
 }: KeepNoteModalProps) {
     const [activeNote, setActiveNote] = useState<Note | null>(note);
+    const activeNoteRef = useRef<Note | null>(note);
     const isNewNote = !activeNote?.id || activeNote.id === '0' || activeNote.id === '';
 
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [title, setTitle] = useState(note?.title || '');
     const [category, setCategory] = useState<'regular' | 'task'>(note?.category || 'regular');
     const [isPinned, setIsPinned] = useState(note?.is_pinned || false);
-    const [deadline, setDeadline] = useState(
-        note?.deadline_at ? new Date(note.deadline_at).toISOString().slice(0, 16) : ''
-    );
+    const [deadline, setDeadline] = useState(formatDatetimeLocal(note?.deadline_at));
     const [reminderDays, setReminderDays] = useState(
         note?.reminder_days_before ?? (user?.default_reminder_days || 1)
     );
@@ -78,10 +77,28 @@ export default function KeepNoteModal({
 
     // Auto-Save State
     const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
     const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
+    const [isRequestInFlight, setIsRequestInFlight] = useState(false);
 
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
     const isDirtyRef = useRef(false);
+    const dirtyVersionRef = useRef(0);
+    const lastSavedVersionRef = useRef(0);
+    const inFlightSaveRef = useRef<Promise<boolean> | null>(null);
+    const initializedKeyRef = useRef<string | null>(null);
+    const createdNoteIdRef = useRef<string | null>(null);
+    const isMountedRef = useRef(true);
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            if (autoSaveTimerRef.current) {
+                clearTimeout(autoSaveTimerRef.current);
+            }
+        };
+    }, []);
 
     // Folder Switcher State
     const [isFolderPickerOpen, setIsFolderPickerOpen] = useState(false);
@@ -106,70 +123,6 @@ export default function KeepNoteModal({
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isFolderPickerOpen]);
-
-    // Parse note content on mount / when note changes or modal opens
-    useEffect(() => {
-        if (!isOpen || !note) return;
-
-        setActiveNote(note);
-        setTitle(note.title || '');
-        setCategory(note.category || 'regular');
-        setIsPinned(note.is_pinned || false);
-        setDeadline(note.deadline_at ? new Date(note.deadline_at).toISOString().slice(0, 16) : '');
-        setReminderDays(note.reminder_days_before ?? (user?.default_reminder_days || 1));
-        setDrawingData(note.drawing_data || null);
-
-        let initialFormat: 'text' | 'checklist' | 'drawing' = 'text';
-
-        try {
-            if (note.content_json) {
-                const parsed = JSON.parse(note.content_json);
-                setHtmlContent(parsed.html || '');
-                const list = Array.isArray(parsed.checklist) ? parsed.checklist : [];
-                setChecklist(list);
-
-                if (parsed.type === 'text' || parsed.type === 'checklist' || parsed.type === 'drawing') {
-                    initialFormat = parsed.type;
-                } else if (note.drawing_data) {
-                    initialFormat = 'drawing';
-                } else if (list.length > 0) {
-                    initialFormat = 'checklist';
-                }
-            } else {
-                setHtmlContent('');
-                setChecklist([]);
-                if (note.drawing_data) {
-                    initialFormat = 'drawing';
-                }
-            }
-        } catch {
-            setHtmlContent(note.content_json || '');
-            setChecklist([]);
-            if (note.drawing_data) {
-                initialFormat = 'drawing';
-            }
-        }
-
-        setNoteType(initialFormat);
-        setShowAttachments(false);
-        setAutoSaveStatus('idle');
-        setIsFolderPickerOpen(false);
-        isDirtyRef.current = false;
-    }, [note?.id, isOpen]);
-
-    // Keep active note attachments in sync when prop updates
-    useEffect(() => {
-        if (note?.attachments) {
-            setActiveNote((prev) =>
-                prev
-                    ? {
-                          ...prev,
-                          attachments: note.attachments,
-                      }
-                    : null
-            );
-        }
-    }, [note?.attachments]);
 
     // Form ref to eliminate stale closures
     const formRef = useRef({
@@ -198,13 +151,149 @@ export default function KeepNoteModal({
         };
     }, [title, category, isPinned, deadline, reminderDays, noteType, htmlContent, checklist, drawingData]);
 
-    // Persist changes to server (supports both update and initial create)
-    const persistChanges = async (isImmediate = false, overrides: Partial<typeof formRef.current> = {}) => {
-        if (!canEdit || !activeNote) return;
-        const currentVals = { ...formRef.current, ...overrides };
+    // Parse note content ONLY when modal opens or switches to a different note.
+    // Never reset local typing state when a brand-new draft receives its server-assigned UUID.
+    useEffect(() => {
+        if (!isOpen) {
+            initializedKeyRef.current = null;
+            createdNoteIdRef.current = null;
+            return;
+        }
+        if (!note) return;
 
-        // For brand new draft note, don't auto-save if everything is completely empty
-        const isCurrentNew = !activeNote.id || activeNote.id === '0' || activeNote.id === '';
+        const incomingKey = note.id && note.id !== '0' ? note.id : '__new__';
+
+        // If our own POST just created this note and parent updated `note.id`, keep live editor state intact!
+        if (initializedKeyRef.current === '__new__' && createdNoteIdRef.current === incomingKey) {
+            initializedKeyRef.current = incomingKey;
+            const mergedNote: Note = {
+                ...(activeNoteRef.current || note),
+                ...note,
+            };
+            activeNoteRef.current = mergedNote;
+            setActiveNote(mergedNote);
+            return;
+        }
+
+        if (initializedKeyRef.current === incomingKey) {
+            return;
+        }
+
+        initializedKeyRef.current = incomingKey;
+        activeNoteRef.current = note;
+        setActiveNote(note);
+
+        const nextTitle = note.title || '';
+        const nextCategory: 'regular' | 'task' = note.category || 'regular';
+        const nextIsPinned = Boolean(note.is_pinned);
+        const nextDeadline = formatDatetimeLocal(note.deadline_at);
+        const nextReminderDays = Math.min(30, Math.max(0, note.reminder_days_before ?? (user?.default_reminder_days || 1)));
+        const nextDrawingData = note.drawing_data || null;
+
+        let initialFormat: 'text' | 'checklist' | 'drawing' = 'text';
+        let nextHtml = '';
+        let nextChecklist: ChecklistItem[] = [];
+
+        try {
+            if (note.content_json) {
+                const parsed = JSON.parse(note.content_json);
+                nextHtml = parsed.html || '';
+                nextChecklist = Array.isArray(parsed.checklist) ? parsed.checklist : [];
+
+                if (parsed.type === 'text' || parsed.type === 'checklist' || parsed.type === 'drawing') {
+                    initialFormat = parsed.type;
+                } else if (note.drawing_data) {
+                    initialFormat = 'drawing';
+                } else if (nextChecklist.length > 0) {
+                    initialFormat = 'checklist';
+                }
+            } else if (note.drawing_data) {
+                initialFormat = 'drawing';
+            }
+        } catch {
+            nextHtml = note.content_json || '';
+            nextChecklist = [];
+            if (note.drawing_data) {
+                initialFormat = 'drawing';
+            }
+        }
+
+        setTitle(nextTitle);
+        setCategory(nextCategory);
+        setIsPinned(nextIsPinned);
+        setDeadline(nextDeadline);
+        setReminderDays(nextReminderDays);
+        setDrawingData(nextDrawingData);
+        setHtmlContent(nextHtml);
+        setChecklist(nextChecklist);
+        setNoteType(initialFormat);
+        setShowAttachments(false);
+        setAutoSaveStatus('idle');
+        setSaveErrorMsg(null);
+        setIsFolderPickerOpen(false);
+
+        formRef.current = {
+            title: nextTitle,
+            category: nextCategory,
+            isPinned: nextIsPinned,
+            deadline: nextDeadline,
+            reminderDays: nextReminderDays,
+            noteType: initialFormat,
+            htmlContent: nextHtml,
+            checklist: nextChecklist,
+            drawingData: nextDrawingData,
+        };
+
+        dirtyVersionRef.current = 0;
+        lastSavedVersionRef.current = 0;
+        isDirtyRef.current = false;
+    }, [note?.id, isOpen]);
+
+    // Keep active note attachments in sync when prop updates
+    useEffect(() => {
+        if (note?.attachments) {
+            if (activeNoteRef.current) {
+                activeNoteRef.current = { ...activeNoteRef.current, attachments: note.attachments };
+            }
+            setActiveNote((prev) =>
+                prev
+                    ? {
+                          ...prev,
+                          attachments: note.attachments,
+                      }
+                    : null
+            );
+        }
+    }, [note?.attachments]);
+
+    // Persist changes to server with single-flight serialization and version tracking
+    const persistChanges = async (
+        isImmediate = false,
+        overrides: Partial<typeof formRef.current> = {}
+    ): Promise<boolean> => {
+        const currentNote = activeNoteRef.current;
+        if (!canEdit || !currentNote) return true;
+
+        if (Object.keys(overrides).length > 0) {
+            formRef.current = { ...formRef.current, ...overrides };
+            dirtyVersionRef.current += 1;
+            isDirtyRef.current = true;
+        }
+
+        // Serialize concurrent saves: wait for current in-flight request, then flush newer changes if any
+        if (inFlightSaveRef.current) {
+            await inFlightSaveRef.current;
+            if (dirtyVersionRef.current > lastSavedVersionRef.current) {
+                return persistChanges(isImmediate);
+            }
+            return true;
+        }
+
+        const currentVals = { ...formRef.current };
+        const latestNote = activeNoteRef.current;
+        if (!latestNote) return true;
+
+        const isCurrentNew = !latestNote.id || latestNote.id === '0' || latestNote.id === '';
         const hasContent =
             currentVals.title.trim().length > 0 ||
             currentVals.htmlContent.trim().length > 0 ||
@@ -212,7 +301,21 @@ export default function KeepNoteModal({
             Boolean(currentVals.drawingData);
 
         if (isCurrentNew && !isImmediate && !hasContent) {
-            return;
+            isDirtyRef.current = false;
+            if (isMountedRef.current) {
+                setAutoSaveStatus('idle');
+            }
+            return true;
+        }
+
+        const saveVersion = dirtyVersionRef.current;
+        const targetGroupId = latestNote.note_group_id || groups[0]?.id;
+        if (!targetGroupId) {
+            if (isMountedRef.current) {
+                setSaveErrorMsg('Folder tujuan tidak ditemukan.');
+                setAutoSaveStatus('error');
+            }
+            return false;
         }
 
         const contentJson = JSON.stringify({
@@ -221,88 +324,186 @@ export default function KeepNoteModal({
             checklist: currentVals.checklist,
         });
 
+        const safeTitle = (currentVals.title.trim() || 'Catatan Tanpa Judul').slice(0, 255);
+        const safeReminderDays = Math.min(30, Math.max(0, Number(currentVals.reminderDays) || 0));
+
         const payload = {
-            note_group_id: activeNote.note_group_id,
-            title: currentVals.title.trim() || 'Catatan Tanpa Judul',
+            note_group_id: targetGroupId,
+            title: safeTitle,
             category: currentVals.category,
             is_pinned: currentVals.isPinned,
             content_json: contentJson,
             drawing_data: currentVals.drawingData,
             deadline_at: currentVals.category === 'task' && currentVals.deadline ? currentVals.deadline : null,
-            reminder_days_before: currentVals.category === 'task' ? currentVals.reminderDays : 0,
+            reminder_days_before: currentVals.category === 'task' ? safeReminderDays : 0,
         };
 
-        setAutoSaveStatus('saving');
-
-        try {
-            const csrfToken = getCsrfToken();
-            const targetGroupId = activeNote.note_group_id || groups[0]?.id;
-            const url = isCurrentNew ? `/groups/${targetGroupId}/notes` : `/notes/${activeNote.id}`;
-            const method = isCurrentNew ? 'POST' : 'PUT';
-
-            const res = await fetch(url, {
-                method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: JSON.stringify(payload),
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                setAutoSaveStatus('saved');
-                setLastSavedTime(
-                    new Date().toLocaleTimeString('id-ID', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                    })
-                );
-                isDirtyRef.current = false;
-                if (data.note) {
-                    if (isCurrentNew) {
-                        setActiveNote(data.note);
-                        if (onNoteCreated) onNoteCreated(data.note);
-                    } else {
-                        onNoteUpdated(data.note);
-                    }
-                }
-            } else {
-                setAutoSaveStatus('error');
-            }
-        } catch {
-            setAutoSaveStatus('error');
+        if (isMountedRef.current) {
+            setAutoSaveStatus('saving');
+            setSaveErrorMsg(null);
+            setIsRequestInFlight(true);
         }
+
+        const runSave = async (): Promise<boolean> => {
+            try {
+                const url = isCurrentNew ? `/groups/${targetGroupId}/notes` : `/notes/${latestNote.id}`;
+                const method = isCurrentNew ? 'POST' : 'PUT';
+
+                const res = await fetch(url, {
+                    method,
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...getCsrfHeaders(),
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    lastSavedVersionRef.current = Math.max(lastSavedVersionRef.current, saveVersion);
+                    const stillDirty = dirtyVersionRef.current > lastSavedVersionRef.current;
+                    isDirtyRef.current = stillDirty;
+
+                    if (data.note) {
+                        if (isCurrentNew) {
+                            createdNoteIdRef.current = data.note.id;
+                            activeNoteRef.current = data.note;
+                            if (typeof window !== 'undefined' && window.location.search.includes('draft=new')) {
+                                const nextUrl = `${window.location.pathname}?note_id=${data.note.id}`;
+                                window.history.replaceState(
+                                    { ...(window.history.state || {}), noteId: data.note.id },
+                                    '',
+                                    nextUrl
+                                );
+                            }
+                            if (isMountedRef.current) {
+                                setActiveNote(data.note);
+                            }
+                            if (onNoteCreated) onNoteCreated(data.note);
+                        } else {
+                            activeNoteRef.current = { ...(activeNoteRef.current || data.note), ...data.note };
+                            onNoteUpdated(data.note);
+                        }
+                    }
+
+                    if (isMountedRef.current) {
+                        if (!stillDirty) {
+                            setAutoSaveStatus('saved');
+                            setLastSavedTime(
+                                new Date().toLocaleTimeString('id-ID', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                })
+                            );
+                            setSaveErrorMsg(null);
+                        }
+                    }
+                    return true;
+                }
+
+                let errorMsg = `Gagal menyimpan (${res.status})`;
+                try {
+                    const errData = await res.json();
+                    if (errData?.message) {
+                        errorMsg = errData.message;
+                    }
+                } catch {
+                    // ignore JSON parse error
+                }
+                if (isMountedRef.current) {
+                    setSaveErrorMsg(errorMsg);
+                    setAutoSaveStatus('error');
+                }
+                return false;
+            } catch {
+                if (isMountedRef.current) {
+                    setSaveErrorMsg('Koneksi terputus saat menyimpan.');
+                    setAutoSaveStatus('error');
+                }
+                return false;
+            } finally {
+                if (isMountedRef.current) {
+                    setIsRequestInFlight(false);
+                }
+            }
+        };
+
+        const promise = runSave();
+        inFlightSaveRef.current = promise;
+        const ok = await promise;
+        if (inFlightSaveRef.current === promise) {
+            inFlightSaveRef.current = null;
+        }
+
+        // If user kept typing while request was in flight and this was an immediate flush, save the latest diff now
+        if (ok && isImmediate && dirtyVersionRef.current > lastSavedVersionRef.current) {
+            return persistChanges(true);
+        }
+
+        return ok;
     };
 
     // Debounced trigger for auto-save
     const triggerAutoSave = (overrides: Partial<typeof formRef.current> = {}) => {
+        formRef.current = { ...formRef.current, ...overrides };
+        dirtyVersionRef.current += 1;
         isDirtyRef.current = true;
-        setAutoSaveStatus('saving');
+
+        if (isMountedRef.current) {
+            setSaveErrorMsg(null);
+            setAutoSaveStatus('saving');
+        }
 
         if (autoSaveTimerRef.current) {
             clearTimeout(autoSaveTimerRef.current);
         }
 
         autoSaveTimerRef.current = setTimeout(() => {
-            persistChanges(false, overrides);
-        }, 800);
+            persistChanges(false);
+        }, 700);
     };
+
+    // Flush any pending or in-flight save cleanly
+    const flushSave = async () => {
+        if (autoSaveTimerRef.current) {
+            clearTimeout(autoSaveTimerRef.current);
+            autoSaveTimerRef.current = null;
+        }
+
+        if (inFlightSaveRef.current) {
+            await inFlightSaveRef.current;
+        }
+
+        if (dirtyVersionRef.current > lastSavedVersionRef.current || isDirtyRef.current) {
+            await persistChanges(true);
+        }
+    };
+
+    const flushSaveRef = useRef(flushSave);
+    useEffect(() => {
+        flushSaveRef.current = flushSave;
+    });
+
+    useEffect(() => {
+        if (!onRegisterFlush) return;
+        if (isOpen) {
+            onRegisterFlush(() => flushSaveRef.current());
+        } else {
+            onRegisterFlush(null);
+        }
+        return () => {
+            onRegisterFlush(null);
+        };
+    }, [isOpen, onRegisterFlush]);
 
     // Close handler
     const handleCloseModal = async () => {
         setIsFolderPickerOpen(false);
-        if (autoSaveTimerRef.current) {
-            clearTimeout(autoSaveTimerRef.current);
-        }
-
-        if (isDirtyRef.current) {
-            await persistChanges(true);
-        }
-
+        await flushSave();
         onClose();
     };
 
@@ -325,9 +526,7 @@ export default function KeepNoteModal({
         window.addEventListener('keydown', handleKeyDown);
 
         const handlePopState = () => {
-            if (isDirtyRef.current) {
-                persistChanges(true);
-            }
+            flushSaveRef.current();
         };
         window.addEventListener('popstate', handlePopState);
 
@@ -436,16 +635,34 @@ export default function KeepNoteModal({
 
         // For new draft note that hasn't been saved to server yet
         if (isNewNote) {
+            if (activeNoteRef.current) {
+                activeNoteRef.current = { ...activeNoteRef.current, note_group_id: targetGroupId };
+            }
             setActiveNote((prev) => (prev ? { ...prev, note_group_id: targetGroupId } : null));
             return;
         }
 
-        // Optimistic update
+        // Wait for any in-flight save before moving folder
+        if (autoSaveTimerRef.current) {
+            clearTimeout(autoSaveTimerRef.current);
+            autoSaveTimerRef.current = null;
+        }
+        if (inFlightSaveRef.current) {
+            await inFlightSaveRef.current;
+        }
+
+        const latestNote = activeNoteRef.current || activeNote;
+        if (activeNoteRef.current) {
+            activeNoteRef.current = { ...activeNoteRef.current, note_group_id: targetGroupId };
+        }
         setActiveNote((prev) => (prev ? { ...prev, note_group_id: targetGroupId } : null));
         setAutoSaveStatus('saving');
+        setSaveErrorMsg(null);
+        setIsRequestInFlight(true);
+
+        const saveVersion = dirtyVersionRef.current;
 
         try {
-            const csrfToken = getCsrfToken();
             const currentVals = { ...formRef.current };
             const contentJson = JSON.stringify({
                 type: currentVals.noteType,
@@ -453,48 +670,68 @@ export default function KeepNoteModal({
                 checklist: currentVals.checklist,
             });
 
+            const safeTitle = (currentVals.title.trim() || 'Catatan Tanpa Judul').slice(0, 255);
+            const safeReminderDays = Math.min(30, Math.max(0, Number(currentVals.reminderDays) || 0));
+
             const payload = {
                 note_group_id: targetGroupId,
-                title: currentVals.title.trim() || 'Catatan Tanpa Judul',
+                title: safeTitle,
                 category: currentVals.category,
                 is_pinned: currentVals.isPinned,
                 content_json: contentJson,
                 drawing_data: currentVals.drawingData,
                 deadline_at: currentVals.category === 'task' && currentVals.deadline ? currentVals.deadline : null,
-                reminder_days_before: currentVals.category === 'task' ? currentVals.reminderDays : 0,
+                reminder_days_before: currentVals.category === 'task' ? safeReminderDays : 0,
             };
 
-            const res = await fetch(`/notes/${activeNote.id}`, {
+            const res = await fetch(`/notes/${latestNote.id}`, {
                 method: 'PUT',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify(payload),
             });
 
             if (res.ok) {
                 const data = await res.json();
-                setAutoSaveStatus('saved');
-                setLastSavedTime(
-                    new Date().toLocaleTimeString('id-ID', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                    })
-                );
-                isDirtyRef.current = false;
+                lastSavedVersionRef.current = Math.max(lastSavedVersionRef.current, saveVersion);
+                isDirtyRef.current = dirtyVersionRef.current > lastSavedVersionRef.current;
+                if (isMountedRef.current) {
+                    setAutoSaveStatus('saved');
+                    setLastSavedTime(
+                        new Date().toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                        })
+                    );
+                }
                 if (data.note) {
-                    setActiveNote(data.note);
+                    activeNoteRef.current = { ...(activeNoteRef.current || data.note), ...data.note };
+                    if (isMountedRef.current) {
+                        setActiveNote(data.note);
+                    }
                     if (onNoteUpdated) onNoteUpdated(data.note);
                 }
             } else {
-                setAutoSaveStatus('error');
+                if (isMountedRef.current) {
+                    setSaveErrorMsg(`Gagal memindahkan folder (${res.status})`);
+                    setAutoSaveStatus('error');
+                }
             }
         } catch {
-            setAutoSaveStatus('error');
+            if (isMountedRef.current) {
+                setSaveErrorMsg('Koneksi terputus saat memindahkan folder.');
+                setAutoSaveStatus('error');
+            }
+        } finally {
+            if (isMountedRef.current) {
+                setIsRequestInFlight(false);
+            }
         }
     };
 
@@ -535,12 +772,15 @@ export default function KeepNoteModal({
                                 {isNewNote ? (
                                     <select
                                         value={activeNote.note_group_id}
-                                        onChange={(e) =>
-                                            setActiveNote((prev) => ({
-                                                ...prev,
-                                                note_group_id: e.target.value,
-                                            }))
-                                        }
+                                        onChange={(e) => {
+                                            const nextGroupId = e.target.value;
+                                            if (activeNoteRef.current) {
+                                                activeNoteRef.current = { ...activeNoteRef.current, note_group_id: nextGroupId };
+                                            }
+                                            setActiveNote((prev) =>
+                                                prev ? { ...prev, note_group_id: nextGroupId } : prev
+                                            );
+                                        }}
                                         className="text-[11px] sm:text-xs font-heading font-black uppercase bg-white border border-black px-1.5 py-0.5 focus:outline-none cursor-pointer max-w-[140px] sm:max-w-none truncate"
                                     >
                                         {groups.map((g) => (
@@ -684,6 +924,19 @@ export default function KeepNoteModal({
                                         <span>Tersimpan</span>
                                     </span>
                                 )}
+
+                                {autoSaveStatus === 'error' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => flushSave()}
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase bg-rose-100 hover:bg-rose-200 text-rose-900 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                                        title={saveErrorMsg || 'Gagal menyimpan catatan. Klik untuk mencoba lagi.'}
+                                    >
+                                        <AlertCircle className="w-3 h-3 text-rose-700" />
+                                        <span>Gagal simpan</span>
+                                        <RefreshCw className="w-2.5 h-2.5 text-rose-700 ml-0.5" />
+                                    </button>
+                                )}
                             </div>
 
                             {/* Action Buttons: Collab, Share, Trash, Pin, Fullscreen, Close */}
@@ -785,14 +1038,14 @@ export default function KeepNoteModal({
                                                 const defaultDate = new Date();
                                                 defaultDate.setDate(defaultDate.getDate() + 3);
                                                 defaultDate.setHours(23, 59, 0, 0);
-                                                dl = defaultDate.toISOString().slice(0, 16);
+                                                dl = formatDatetimeLocal(defaultDate);
                                                 setDeadline(dl);
                                             }
                                             triggerAutoSave({ category: 'task', deadline: dl });
                                         } else {
                                             setCategory('regular');
                                             setDeadline('');
-                                            triggerAutoSave({ category: 'regular', deadline: null });
+                                            triggerAutoSave({ category: 'regular', deadline: '' });
                                         }
                                     }}
                                     className="w-3.5 h-3.5 sm:w-4 sm:h-4 accent-black cursor-pointer rounded-none border-2 border-black"
@@ -821,12 +1074,12 @@ export default function KeepNoteModal({
                                 type="button"
                                 variant="yellow"
                                 size="sm"
-                                onClick={() => persistChanges(true)}
-                                disabled={autoSaveStatus === 'saving'}
+                                onClick={() => flushSave()}
+                                disabled={isRequestInFlight}
                                 className="shrink-0"
                             >
                                 <Check className="w-3.5 h-3.5 mr-1" />
-                                {autoSaveStatus === 'saving' ? 'Menyimpan...' : 'Simpan'}
+                                {isRequestInFlight ? 'Menyimpan...' : 'Simpan'}
                             </NeoButton>
                         )}
                     </div>
@@ -925,6 +1178,7 @@ export default function KeepNoteModal({
                         <input
                             type="text"
                             value={title}
+                            maxLength={255}
                             readOnly={!canEdit}
                             onChange={(e) => {
                                 if (!canEdit) return;

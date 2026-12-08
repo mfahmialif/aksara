@@ -304,6 +304,7 @@ export default function PublicNote({
                     systemSettings={system_settings}
                     onNoteUpdated={(updated) => {
                         setLocalNote(updated);
+                        router.flushAll();
                     }}
                     onNoteCreated={() => {}}
                     onDeleteNote={() => {

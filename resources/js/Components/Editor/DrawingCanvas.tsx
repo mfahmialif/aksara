@@ -40,6 +40,9 @@ export default function DrawingCanvas({
 
     // Pan state
     const isPanningRef = useRef(false);
+    const lastEmittedRef = useRef<string | null | undefined>(undefined);
+    const strokesRef = useRef<Stroke[]>(strokes);
+    strokesRef.current = strokes;
     const panStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number }>({
         x: 0,
         y: 0,
@@ -62,6 +65,11 @@ export default function DrawingCanvas({
     // Load initial data and calculate needed canvas dimensions dynamically (both X and Y)
     useEffect(() => {
         const dataToLoad = value !== undefined ? value : drawingData;
+        if (dataToLoad === lastEmittedRef.current) {
+            return;
+        }
+        lastEmittedRef.current = dataToLoad;
+
         if (dataToLoad) {
             try {
                 const parsed = JSON.parse(dataToLoad);
@@ -222,12 +230,14 @@ export default function DrawingCanvas({
         if (!isDrawing || !editable) return;
         setIsDrawing(false);
 
-        // Serialize and emit onChange
+        // Serialize and emit onChange using latest strokesRef after canvas redraw settles
         setTimeout(() => {
             const canvas = canvasRef.current;
             if (canvas) {
                 const dataUrl = canvas.toDataURL('image/png');
-                onChange(JSON.stringify({ strokes, preview: dataUrl }));
+                const serialized = JSON.stringify({ strokes: strokesRef.current, preview: dataUrl });
+                lastEmittedRef.current = serialized;
+                onChange(serialized);
             }
         }, 50);
     };
@@ -265,7 +275,9 @@ export default function DrawingCanvas({
         const canvas = canvasRef.current;
         if (canvas) {
             const dataUrl = canvas.toDataURL('image/png');
-            onChange(JSON.stringify({ strokes: nextStrokes, preview: dataUrl }));
+            const serialized = JSON.stringify({ strokes: nextStrokes, preview: dataUrl });
+            lastEmittedRef.current = serialized;
+            onChange(serialized);
         }
     };
 
@@ -280,7 +292,9 @@ export default function DrawingCanvas({
         const canvas = canvasRef.current;
         if (canvas) {
             const dataUrl = canvas.toDataURL('image/png');
-            onChange(JSON.stringify({ strokes: nextStrokes, preview: dataUrl }));
+            const serialized = JSON.stringify({ strokes: nextStrokes, preview: dataUrl });
+            lastEmittedRef.current = serialized;
+            onChange(serialized);
         }
     };
 
@@ -289,6 +303,7 @@ export default function DrawingCanvas({
         if (confirm('Hapus seluruh sketsa/coretan?')) {
             setStrokes([]);
             setRedoStack([]);
+            lastEmittedRef.current = null;
             onChange(null);
         }
     };

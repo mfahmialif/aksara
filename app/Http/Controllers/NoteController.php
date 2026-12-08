@@ -45,10 +45,14 @@ class NoteController extends Controller
             ]);
         }
 
+        $rawTitle = trim((string) $request->input('title', 'Catatan Baru'));
+        $safeTitle = Str::limit($rawTitle !== '' ? $rawTitle : 'Catatan Baru', 255, '');
+
         $note = Note::create([
             'note_group_id' => $group->id,
-            'title' => $request->input('title', 'Catatan Baru'),
+            'title' => $safeTitle,
             'category' => $category,
+            'is_pinned' => $request->boolean('is_pinned', false),
             'content_json' => $contentJson,
             'drawing_data' => $request->input('drawing_data'),
             'deadline_at' => $request->input('deadline_at') ?: ($category === 'task' ? now()->addDays(3)->setHour(23)->setMinute(59) : null),
