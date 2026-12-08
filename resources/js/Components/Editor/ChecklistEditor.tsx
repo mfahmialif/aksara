@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ChecklistItem } from '@/types';
 import { Check, CheckSquare, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -7,6 +7,7 @@ interface ChecklistEditorProps {
     items: ChecklistItem[];
     onChange: (items: ChecklistItem[]) => void;
     editable?: boolean;
+    autoFocus?: boolean;
     className?: string;
 }
 
@@ -14,11 +15,23 @@ export default function ChecklistEditor({
     items = [],
     onChange,
     editable = true,
+    autoFocus = false,
     className = '',
 }: ChecklistEditorProps) {
     const [newItemText, setNewItemText] = useState('');
     const [showCompleted, setShowCompleted] = useState(true);
     const itemInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+    const newItemInputRef = useRef<HTMLInputElement | null>(null);
+    const hasAutoFocusedRef = useRef(false);
+
+    useEffect(() => {
+        if (!autoFocus || !editable || hasAutoFocusedRef.current) return;
+        hasAutoFocusedRef.current = true;
+        const timer = setTimeout(() => {
+            newItemInputRef.current?.focus();
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [autoFocus, editable]);
 
     const uncompletedItems = items.filter((i) => !i.completed);
     const completedItems = items.filter((i) => i.completed);
@@ -181,6 +194,7 @@ export default function ChecklistEditor({
                     <div className="flex items-center gap-3 py-1.5 px-2 text-neutral-500 hover:text-black">
                         <Plus className="w-4 h-4 shrink-0 text-black" />
                         <input
+                            ref={newItemInputRef}
                             type="text"
                             value={newItemText}
                             onChange={(e) => setNewItemText(e.target.value)}

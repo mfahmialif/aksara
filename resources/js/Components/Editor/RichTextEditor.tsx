@@ -9,6 +9,7 @@ interface RichTextEditorProps {
     content?: string;
     onChange: (value: string) => void;
     editable?: boolean;
+    autoFocus?: boolean;
     className?: string;
     editorClassName?: string;
     placeholder?: string;
@@ -19,15 +20,36 @@ export default function RichTextEditor({
     content,
     onChange,
     editable = true,
+    autoFocus = false,
     className = '',
     editorClassName = '',
     placeholder = 'Ketik teks catatan Anda di sini...',
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
     const lastEmittedValueRef = useRef<string | null>(null);
+    const hasAutoFocusedRef = useRef(false);
 
     // Support both `value` and `content` prop interchangeably
     const incomingValue = value !== undefined ? value : (content ?? '');
+
+    useEffect(() => {
+        if (!autoFocus || !editable || hasAutoFocusedRef.current) return;
+        hasAutoFocusedRef.current = true;
+        const timer = setTimeout(() => {
+            const el = editorRef.current;
+            if (!el) return;
+            el.focus();
+            const selection = window.getSelection();
+            if (selection) {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [autoFocus, editable]);
 
     useEffect(() => {
         if (!editorRef.current) return;

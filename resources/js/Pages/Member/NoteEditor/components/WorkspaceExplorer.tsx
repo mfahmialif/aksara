@@ -388,7 +388,7 @@ export default function WorkspaceExplorer({
                 onDragEnd={handleDragEnd}
                 onDrop={handleDrop}
                 onClick={() => onSelectNote(note)}
-                className={`group bg-white border-2 border-black cursor-pointer p-5 flex flex-col justify-between min-h-[220px] select-none ${
+                className={`group bg-white border-2 border-black cursor-pointer p-5 flex flex-col justify-between min-h-[220px] select-none transition-[transform,box-shadow,opacity] duration-200 ease-out aksara-card-enter ${
                     isDragging
                         ? 'opacity-35 scale-95 border-dashed border-2 border-black bg-[#FFFBEA] shadow-none ring-2 ring-black/20'
                         : 'shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1'

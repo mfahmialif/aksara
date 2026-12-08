@@ -80,6 +80,8 @@ export default function KeepNoteModal({
     const [saveErrorMsg, setSaveErrorMsg] = useState<string | null>(null);
     const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
     const [isRequestInFlight, setIsRequestInFlight] = useState(false);
+    const [autoFocusBodyOnNew, setAutoFocusBodyOnNew] = useState(false);
+    const [isClosing, setIsClosing] = useState(false);
 
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
     const isDirtyRef = useRef(false);
@@ -157,8 +159,11 @@ export default function KeepNoteModal({
         if (!isOpen) {
             initializedKeyRef.current = null;
             createdNoteIdRef.current = null;
+            setAutoFocusBodyOnNew(false);
+            setIsClosing(false);
             return;
         }
+        setIsClosing(false);
         if (!note) return;
 
         const incomingKey = note.id && note.id !== '0' ? note.id : '__new__';
@@ -182,6 +187,7 @@ export default function KeepNoteModal({
         initializedKeyRef.current = incomingKey;
         activeNoteRef.current = note;
         setActiveNote(note);
+        setAutoFocusBodyOnNew(incomingKey === '__new__' && canEdit);
 
         const nextTitle = note.title || '';
         const nextCategory: 'regular' | 'task' = note.category || 'regular';
@@ -500,10 +506,18 @@ export default function KeepNoteModal({
         };
     }, [isOpen, onRegisterFlush]);
 
-    // Close handler
+    // Close handler with smooth exit animation
     const handleCloseModal = async () => {
+        if (isClosing) return;
         setIsFolderPickerOpen(false);
-        await flushSave();
+        setIsClosing(true);
+        await Promise.all([
+            flushSave(),
+            new Promise((resolve) => setTimeout(resolve, 160)),
+        ]);
+        if (isMountedRef.current) {
+            setIsClosing(false);
+        }
         onClose();
     };
 
@@ -737,19 +751,23 @@ export default function KeepNoteModal({
 
     return (
         <div
-            className={`fixed inset-0 z-50 flex overscroll-contain animate-in fade-in duration-150 ${
+            className={`fixed inset-0 z-50 flex overscroll-contain ${
+                isClosing ? 'aksara-backdrop-exit pointer-events-none' : 'aksara-backdrop-enter'
+            } ${
                 isFullscreen
                     ? 'p-0 bg-white items-stretch justify-stretch'
-                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60'
+                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60 backdrop-blur-[1px]'
             }`}
             onClick={handleCloseModal}
         >
             {/* Modal Dialog Container */}
             <div
-                className={`w-full bg-white flex flex-col ${
+                className={`w-full bg-white flex flex-col transition-all duration-200 ease-out ${
+                    isClosing ? 'aksara-modal-exit' : 'aksara-modal-enter'
+                } ${
                     isFullscreen
                         ? 'h-full max-w-none max-h-none border-none shadow-none rounded-none'
-                        : 'max-w-4xl rounded-t-[24px] sm:rounded-none border-t-[3px] border-x-[3px] sm:border-[3px] border-black border-b-0 sm:border-b-[3px] shadow-[0px_-4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] max-h-[90vh] sm:max-h-[92vh] overflow-hidden animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200'
+                        : 'max-w-4xl rounded-t-[24px] sm:rounded-none border-t-[3px] border-x-[3px] sm:border-[3px] border-black border-b-0 sm:border-b-[3px] shadow-[0px_-4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] max-h-[90vh] sm:max-h-[92vh] overflow-hidden'
                 }`}
                 onClick={(e) => e.stopPropagation()}
             >
@@ -1194,7 +1212,7 @@ export default function KeepNoteModal({
 
                     {/* 3. Panel Deadline (Hanya jika Aktifkan Deadline dicentang atau memiliki deadline) */}
                     {(category === 'task' || Boolean(deadline)) && (
-                        <div className="shrink-0 p-2 sm:p-2.5 bg-[#FFF3D6] border-2 border-black flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] max-w-full overflow-hidden">
+                        <div className="shrink-0 p-2 sm:p-2.5 bg-[#FFF3D6] border-2 border-black flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] max-w-full overflow-hidden aksara-panel-enter">
                             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                                 <span className="text-[11px] sm:text-xs font-black uppercase text-black flex items-center gap-1 shrink-0">
                                     <Clock className="w-3.5 h-3.5" />
@@ -1240,7 +1258,7 @@ export default function KeepNoteModal({
 
                     {/* 4. Ruang Kerja Editor Berdasarkan Tipe Terpilih atau Lampiran */}
                     {showAttachments ? (
-                        <div className="border-2 border-black p-3 sm:p-4 bg-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                        <div key="panel-attachments" className="border-2 border-black p-3 sm:p-4 bg-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] aksara-panel-enter">
                             {Boolean(activeNote.id && activeNote.id !== '0') ? (
                                 <AttachmentsManager
                                     noteId={activeNote.id}
@@ -1270,7 +1288,7 @@ export default function KeepNoteModal({
                             )}
                         </div>
                     ) : (
-                        <div className={`w-full ${isFullscreen ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
+                        <div key={`panel-${noteType}`} className={`w-full aksara-panel-enter ${isFullscreen ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
                             {noteType === 'text' && (
                                 <div className={isFullscreen ? 'flex-1 min-h-0 flex flex-col' : ''}>
                                     <RichTextEditor
@@ -1281,6 +1299,7 @@ export default function KeepNoteModal({
                                             triggerAutoSave({ htmlContent: newHtml });
                                         }}
                                         editable={canEdit}
+                                        autoFocus={autoFocusBodyOnNew}
                                         placeholder="Ketik teks catatan Anda di sini..."
                                         className={isFullscreen ? 'flex-1 min-h-0' : 'min-h-[260px]'}
                                     />
@@ -1295,6 +1314,7 @@ export default function KeepNoteModal({
                                         triggerAutoSave({ checklist: newChecklist });
                                     }}
                                     editable={canEdit}
+                                    autoFocus={autoFocusBodyOnNew}
                                     className="min-h-[220px]"
                                 />
                             )}
