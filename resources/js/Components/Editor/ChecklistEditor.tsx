@@ -123,26 +123,26 @@ export default function ChecklistEditor({
     };
 
     return (
-        <div className={`w-full bg-white border-2 border-black p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col ${className}`}>
+        <div className={`w-full bg-white rounded-xl border-[1.5px] border-neutral-900 p-4 sm:p-5 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] flex flex-col ${className}`}>
             {/* Header / Summary Bar */}
-            <div className="flex items-center justify-between pb-3 border-b-2 border-black mb-3">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200 mb-3">
                 <div className="flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-black" />
-                    <span className="font-heading font-black text-xs sm:text-sm uppercase tracking-wider text-black">
+                    <CheckSquare className="w-4 h-4 text-neutral-900" />
+                    <span className="font-heading font-bold text-xs sm:text-sm text-neutral-900">
                         Daftar Checklist ({completedCount}/{totalCount})
                     </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <div className="w-24 sm:w-32 bg-[#F4F0EA] h-2.5 border border-black overflow-hidden relative">
+                    <div className="w-24 sm:w-32 bg-[#FAF8F4] h-2.5 rounded-full border border-neutral-900 overflow-hidden relative">
                         <div
                             className={`h-full transition-all duration-300 ${
-                                progressPercent === 100 ? 'bg-[#7FBC8C]' : 'bg-[#FFDC58]'
+                                progressPercent === 100 ? 'bg-[#8CE0A4]' : 'bg-[#FFE066]'
                             }`}
                             style={{ width: `${progressPercent}%` }}
                         />
                     </div>
-                    <span className="text-xs font-heading font-black text-black">
+                    <span className="text-xs font-heading font-bold text-neutral-900">
                         {progressPercent}%
                     </span>
                 </div>
@@ -154,12 +154,12 @@ export default function ChecklistEditor({
                 {uncompletedItems.map((item, idx) => (
                     <div
                         key={item.id}
-                        className="group flex items-center gap-3 py-1.5 px-2 hover:bg-neutral-50 transition-colors"
+                        className="group flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-neutral-50 transition-colors aksara-panel-enter"
                     >
                         <button
                             type="button"
                             onClick={() => toggleItem(item.id)}
-                            className="w-4 h-4 rounded-none border-2 border-black bg-white flex items-center justify-center shrink-0 cursor-pointer shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:bg-[#FFDC58] transition-colors"
+                            className="w-4 h-4 rounded-md border-[1.5px] border-neutral-900 bg-white flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#FFE066] transition-colors"
                             title="Tandai selesai"
                         >
                             {item.completed && <Check className="w-3.5 h-3.5 stroke-[3] text-black" />}
@@ -225,12 +225,12 @@ export default function ChecklistEditor({
                             completedItems.map((item, idx) => (
                                 <div
                                     key={item.id}
-                                    className="group flex items-center gap-3 py-1.5 px-2 hover:bg-neutral-50 transition-colors opacity-75"
+                                    className="group flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-neutral-50 transition-colors opacity-75 aksara-panel-enter"
                                 >
                                     <button
                                         type="button"
                                         onClick={() => toggleItem(item.id)}
-                                        className="w-4 h-4 rounded-none border-2 border-black bg-[#7FBC8C] text-black flex items-center justify-center shrink-0 cursor-pointer shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]"
+                                        className="w-4 h-4 rounded-md border-[1.5px] border-neutral-900 bg-[#8CE0A4] text-neutral-900 flex items-center justify-center shrink-0 cursor-pointer"
                                         title="Tandai belum selesai"
                                     >
                                         <Check className="w-3.5 h-3.5 stroke-[3]" />

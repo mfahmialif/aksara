@@ -524,8 +524,8 @@ export default function ShareModal({
                     <div className="space-y-5">
                         {/* 1. Status Toggle Card */}
                         <div
-                            className={`p-4 border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-colors ${
-                                currentIsPublic ? 'bg-[#7FBC8C]/20' : 'bg-[#FFFDF8]'
+                            className={`p-4 rounded-xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] transition-colors ${
+                                currentIsPublic ? 'bg-[#E9F9EE]' : 'bg-white'
                             }`}
                         >
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
@@ -536,7 +536,7 @@ export default function ShareModal({
                                         <Lock className="w-5 h-5 text-neutral-600 shrink-0" />
                                     )}
                                     <div>
-                                        <span className="font-heading font-black text-sm uppercase block">
+                                        <span className="font-heading font-bold text-sm block text-neutral-900">
                                             Status: {currentIsPublic ? (currentPermission === 'edit' ? 'Publik (Bisa Diedit)' : 'Publik (Hanya Baca)') : 'Pribadi (Terkunci)'}
                                         </span>
                                         <span className="text-[11px] text-neutral-500 font-medium truncate block max-w-[240px]">
@@ -549,10 +549,10 @@ export default function ShareModal({
                                     type="button"
                                     onClick={handleTogglePublic}
                                     disabled={toggling}
-                                    className={`px-4 py-2 border-2 border-black font-heading font-black text-xs uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer ${
+                                    className={`px-4 py-2 rounded-lg border-[1.5px] border-neutral-900 font-heading font-bold text-xs shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer ${
                                         currentIsPublic
-                                            ? 'bg-[#FF6B6B] hover:bg-[#ff8585] text-black'
-                                            : 'bg-[#7FBC8C] hover:bg-[#92cca0] text-black'
+                                            ? 'bg-[#FFD0D0] hover:bg-[#ffbbbb] text-neutral-900'
+                                            : 'bg-[#8CE0A4] hover:bg-[#9fe8b4] text-neutral-900'
                                     }`}
                                 >
                                     {toggling ? 'Memproses...' : currentIsPublic ? 'Ubah ke Privat' : 'Jadikan Publik'}
@@ -586,9 +586,9 @@ export default function ShareModal({
 
                         {/* 2. Public Permission Mode Selector (Read-Only vs Full Access) */}
                         {currentIsPublic && (
-                            <div className="p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] space-y-2.5">
+                            <div className="p-4 rounded-xl bg-white border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] space-y-2.5">
                                 <div className="flex items-center justify-between">
-                                    <label className="block text-xs font-black uppercase tracking-wider text-black font-heading">
+                                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-heading">
                                         Hak Akses Pengunjung Publik:
                                     </label>
                                     {updatingPermission && (
@@ -605,19 +605,19 @@ export default function ShareModal({
                                         type="button"
                                         disabled={updatingPermission}
                                         onClick={() => handleSetPermission('read')}
-                                        className={`p-3 text-left border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between ${
+                                        className={`p-3 rounded-xl text-left border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between ${
                                             currentPermission === 'read'
-                                                ? 'bg-[#FFDC58] ring-2 ring-black font-black'
-                                                : 'bg-[#FFFDF8] hover:bg-neutral-100 opacity-80'
+                                                ? 'bg-[#FFE066] ring-1 ring-neutral-900 font-bold'
+                                                : 'bg-[#FAF8F4] hover:bg-neutral-100 opacity-85'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between mb-1.5">
-                                            <span className="flex items-center gap-1.5 text-xs font-heading font-black uppercase text-black">
+                                            <span className="flex items-center gap-1.5 text-xs font-heading font-bold text-neutral-900">
                                                 <Eye className="w-4 h-4 text-neutral-800" />
                                                 Hanya Baca (Read-Only)
                                             </span>
                                             {currentPermission === 'read' && (
-                                                <CheckCircle2 className="w-4 h-4 text-black shrink-0" />
+                                                <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
                                             )}
                                         </div>
                                         <p className="text-[11px] text-neutral-700 font-medium leading-tight">
@@ -630,19 +630,19 @@ export default function ShareModal({
                                         type="button"
                                         disabled={updatingPermission}
                                         onClick={() => handleSetPermission('edit')}
-                                        className={`p-3 text-left border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between ${
+                                        className={`p-3 rounded-xl text-left border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between ${
                                             currentPermission === 'edit'
-                                                ? 'bg-[#7FBC8C] ring-2 ring-black font-black'
-                                                : 'bg-[#FFFDF8] hover:bg-[#7FBC8C]/20 opacity-80'
+                                                ? 'bg-[#BDEFD0] ring-1 ring-neutral-900 font-bold'
+                                                : 'bg-[#FAF8F4] hover:bg-[#BDEFD0]/30 opacity-85'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between mb-1.5">
-                                            <span className="flex items-center gap-1.5 text-xs font-heading font-black uppercase text-black">
-                                                <Edit3 className="w-4 h-4 text-black" />
+                                            <span className="flex items-center gap-1.5 text-xs font-heading font-bold text-neutral-900">
+                                                <Edit3 className="w-4 h-4 text-neutral-900" />
                                                 Bisa Diedit (Full Access)
                                             </span>
                                             {currentPermission === 'edit' && (
-                                                <CheckCircle2 className="w-4 h-4 text-black shrink-0" />
+                                                <CheckCircle2 className="w-4 h-4 text-neutral-900 shrink-0" />
                                             )}
                                         </div>
                                         <p className="text-[11px] text-neutral-700 font-medium leading-tight">
@@ -655,10 +655,10 @@ export default function ShareModal({
 
                         {/* 3. Public Link & One-Click Copy Box (Visible when public) */}
                         {currentIsPublic && (
-                            <div className="space-y-4 p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                            <div className="space-y-4 p-4 rounded-xl bg-white border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]">
                                 <div>
-                                    <label className="block text-xs font-black uppercase tracking-wider text-black font-heading mb-1.5 flex items-center gap-1.5">
-                                        <LinkIcon className="w-3.5 h-3.5 text-black" />
+                                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 font-heading mb-1.5 flex items-center gap-1.5">
+                                        <LinkIcon className="w-3.5 h-3.5 text-neutral-900" />
                                         Tautan Mandiri Publik ({currentPermission === 'edit' ? 'Akses Penuh / Bisa Diedit' : 'Hanya Baca / Read-Only'})
                                     </label>
                                     <div className="flex flex-col sm:flex-row gap-2">
@@ -667,7 +667,7 @@ export default function ShareModal({
                                             readOnly
                                             value={directShareUrl}
                                             onClick={(e) => (e.target as HTMLInputElement).select()}
-                                            className="flex-1 px-3 py-2 text-xs sm:text-sm bg-[#FFFDF8] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] font-mono text-neutral-900 outline-none select-all"
+                                            className="flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm bg-[#FAF8F4] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] font-mono text-neutral-900 outline-none select-all"
                                         />
                                         <NeoButton
                                             type="button"
@@ -755,8 +755,8 @@ export default function ShareModal({
 
                                     <form onSubmit={handleSaveCustomSlug} className="space-y-3">
                                         {/* Full width roomy input container */}
-                                        <div className="flex items-center bg-[#FFFDF8] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] px-3 py-2.5 focus-within:ring-2 focus-within:ring-black">
-                                            <span className="text-xs sm:text-sm font-bold font-mono text-neutral-600 bg-neutral-200/80 px-2 py-1 border border-black/30 shrink-0 select-none mr-2">
+                                        <div className="flex items-center rounded-xl bg-[#FAF8F4] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] px-3 py-2 focus-within:bg-white focus-within:shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]">
+                                            <span className="text-xs sm:text-sm font-bold font-mono text-neutral-600 bg-neutral-200/80 px-2 py-1 rounded-md border border-neutral-900/20 shrink-0 select-none mr-2">
                                                 {typeof window !== 'undefined' ? `${window.location.host}/s/` : '.../s/'}
                                             </span>
                                             <input

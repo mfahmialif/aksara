@@ -197,8 +197,44 @@ export default function WorkspaceExplorer({
         e.dataTransfer.setData('text/plain', String(note.id));
         e.dataTransfer.effectAllowed = 'move';
 
-        // Set dragged ID on next animation frame so the browser can capture the full card ghost image
+        // Build a crisp Neo-Brutalist drag preview image instead of the faded browser ghost
+        const sourceEl = e.currentTarget as HTMLElement;
+        let ghostWrapper: HTMLDivElement | null = null;
+        if (typeof document !== 'undefined' && e.dataTransfer.setDragImage) {
+            const rect = sourceEl.getBoundingClientRect();
+            ghostWrapper = document.createElement('div');
+            ghostWrapper.style.position = 'fixed';
+            ghostWrapper.style.left = '-9999px';
+            ghostWrapper.style.top = '0';
+            ghostWrapper.style.padding = '14px';
+            ghostWrapper.style.pointerEvents = 'none';
+            ghostWrapper.style.zIndex = '9999';
+
+            const clone = sourceEl.cloneNode(true) as HTMLElement;
+            clone.classList.remove('aksara-card-enter');
+            clone.style.animation = 'none';
+            clone.style.animationDelay = '0ms';
+            clone.style.width = `${rect.width}px`;
+            clone.style.height = `${rect.height}px`;
+            clone.style.transform = 'rotate(1.5deg)';
+            clone.style.border = '2px solid #171717';
+            clone.style.boxShadow = '6px 6px 0px 0px #171717';
+            clone.style.backgroundColor = '#FFFFFF';
+            clone.style.opacity = '1';
+
+            ghostWrapper.appendChild(clone);
+            document.body.appendChild(ghostWrapper);
+
+            const offsetX = Math.max(0, Math.min(rect.width, e.clientX - rect.left)) + 14;
+            const offsetY = Math.max(0, Math.min(rect.height, e.clientY - rect.top)) + 14;
+            e.dataTransfer.setDragImage(ghostWrapper, offsetX, offsetY);
+        }
+
+        // Set dragged ID on next animation frame after browser captures the drag image
         requestAnimationFrame(() => {
+            if (ghostWrapper && ghostWrapper.parentNode) {
+                ghostWrapper.parentNode.removeChild(ghostWrapper);
+            }
             setDraggedNoteId(note.id);
         });
     };
@@ -360,7 +396,7 @@ export default function WorkspaceExplorer({
     };
 
     // Render an individual Note Card
-    const renderCard = (note: Note & { group_name?: string }, section: 'pinned' | 'other' | 'all') => {
+    const renderCard = (note: Note & { group_name?: string }, section: 'pinned' | 'other' | 'all', index = 0) => {
         const isTask = note.category === 'task';
         const hasDeadline = Boolean(note.deadline_at) || isTask;
         const checklistInfo = getChecklistSummary(note.content_json);
@@ -388,20 +424,36 @@ export default function WorkspaceExplorer({
                 onDragEnd={handleDragEnd}
                 onDrop={handleDrop}
                 onClick={() => onSelectNote(note)}
-                className={`group bg-white border-2 border-black cursor-pointer p-5 flex flex-col justify-between min-h-[220px] select-none transition-[transform,box-shadow,opacity] duration-200 ease-out aksara-card-enter ${
+                style={{ animationDelay: `${Math.min(index * 28, 220)}ms` }}
+                className={`group relative rounded-2xl overflow-hidden flex flex-col justify-between min-h-[215px] select-none transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] aksara-card-enter ${
                     isDragging
-                        ? 'opacity-35 scale-95 border-dashed border-2 border-black bg-[#FFFBEA] shadow-none ring-2 ring-black/20'
-                        : 'shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-1'
+                        ? 'border-2 border-dashed border-neutral-900 bg-[#FFF8DB] shadow-none scale-[0.98] cursor-grabbing'
+                        : 'bg-white border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] hover:shadow-[5px_5px_0px_0px_rgba(23,23,23,1)] hover:-translate-y-0.5 cursor-pointer'
                 }`}
             >
-                <div>
-                    {/* Row 1: Top Meta Bar (Category/Deadline on left, Pin & Drag Handle on right) */}
+                {isDragging && (
+                    <div className="absolute inset-0 z-10 flex items-center justify-center p-4 pointer-events-none">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] font-heading font-bold text-xs text-neutral-900 aksara-pop-in">
+                            <GripVertical className="w-3.5 h-3.5 text-neutral-900" />
+                            <span>Lepas untuk pindah ke sini</span>
+                        </span>
+                    </div>
+                )}
+
+                <div className={isDragging ? 'opacity-20 pointer-events-none' : undefined}>
+                    {/* Soft Pastel Top Accent Strip */}
+                    <div
+                        className="h-2.5 w-full border-b border-neutral-900/20"
+                        style={{ backgroundColor: folderColor }}
+                    />
+
+                    <div className="p-4 sm:p-5 pb-0">
+                    {/* Row 1: Top Meta Bar */}
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                            {/* Deadline with Date or Regular Catatan Badge */}
                             {hasDeadline ? (
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-heading font-black uppercase bg-[#FF6B6B] text-black border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] shrink-0">
-                                    <Clock className="w-3 h-3 stroke-[2.5]" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold bg-[#FFD4D4] text-neutral-900 border border-neutral-900/40 shrink-0">
+                                    <Clock className="w-3 h-3 stroke-[2.25]" />
                                     <span>
                                         {note.deadline_at
                                             ? new Date(note.deadline_at).toLocaleDateString('id-ID', {
@@ -412,19 +464,18 @@ export default function WorkspaceExplorer({
                                     </span>
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-heading font-black uppercase bg-[#FFDC58] text-black border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] shrink-0">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold bg-[#FFEB99] text-neutral-900 border border-neutral-900/40 shrink-0">
                                     Catatan
                                 </span>
                             )}
 
-                            {/* Format Badge (Checklist or Drawing) */}
                             {noteFormat === 'checklist' && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-heading font-black uppercase bg-[#7FBC8C] text-black border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] shrink-0">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold bg-[#C5F0D5] text-neutral-900 border border-neutral-900/40 shrink-0">
                                     Checklist
                                 </span>
                             )}
                             {noteFormat === 'drawing' && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-heading font-black uppercase bg-[#A388EE] text-black border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] shrink-0">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold bg-[#E2D4FF] text-neutral-900 border border-neutral-900/40 shrink-0">
                                     Sketsa
                                 </span>
                             )}
@@ -436,20 +487,20 @@ export default function WorkspaceExplorer({
                                 <button
                                     type="button"
                                     onClick={() => onTogglePin?.(note)}
-                                    className={`w-7 h-7 border border-black transition-all cursor-pointer flex items-center justify-center ${
+                                    className={`w-7 h-7 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
                                         note.is_pinned
-                                            ? 'bg-[#FFDC58] text-black shadow-[1.5px_1.5px_0px_0px_rgba(0,0,0,1)]'
-                                            : 'bg-white hover:bg-[#FFDC58] text-neutral-400 hover:text-black opacity-70 group-hover:opacity-100 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]'
+                                            ? 'bg-[#FFE066] border-neutral-900 text-neutral-900 shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)]'
+                                            : 'bg-white border-neutral-900/20 hover:border-neutral-900 hover:bg-[#FFE066]/40 text-neutral-400 hover:text-neutral-900 opacity-70 group-hover:opacity-100'
                                     }`}
                                     title={note.is_pinned ? 'Lepaskan Sematan (Unpin)' : 'Sematkan Catatan (Pin)'}
                                 >
-                                    <Pin className={`w-3.5 h-3.5 ${note.is_pinned ? 'fill-black text-black' : ''}`} />
+                                    <Pin className={`w-3.5 h-3.5 ${note.is_pinned ? 'fill-neutral-900 text-neutral-900' : ''}`} />
                                 </button>
                             )}
 
                             {canEdit && (
                                 <span
-                                    className="w-5 h-7 flex items-center justify-center text-neutral-400 hover:text-black cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="w-7 h-7 rounded-lg border-[1.5px] border-neutral-900/20 group-hover:border-neutral-900 bg-[#FAF8F4] group-hover:bg-[#FFE066]/70 group-hover:shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)] flex items-center justify-center text-neutral-500 group-hover:text-neutral-900 cursor-grab active:cursor-grabbing transition-all"
                                     title="Tahan & geser untuk mengubah urutan posisi"
                                 >
                                     <GripVertical className="w-3.5 h-3.5" />
@@ -458,22 +509,22 @@ export default function WorkspaceExplorer({
                         </div>
                     </div>
 
-                    {/* Row 2: Dedicated Topic Folder Badge for uniform vertical alignment */}
+                    {/* Row 2: Dedicated Topic Folder Badge */}
                     {folderName && (
                         <div className="mb-2.5">
                             <span
-                                className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-heading font-black uppercase text-black border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] max-w-full truncate"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold text-neutral-900 border border-neutral-900/40 max-w-full truncate"
                                 style={{ backgroundColor: folderColor }}
                                 title={`${topicLabel}: ${folderName}`}
                             >
-                                <Folder className="w-3 h-3 shrink-0 text-black" />
+                                <Folder className="w-3 h-3 shrink-0 text-neutral-900" />
                                 <span className="truncate">{folderName}</span>
                             </span>
                         </div>
                     )}
 
                     {/* Row 3: Note Title */}
-                    <h4 className="font-heading font-black text-base sm:text-lg text-black uppercase mb-1.5 group-hover:text-black line-clamp-2 leading-snug">
+                    <h4 className="font-heading font-bold text-base sm:text-lg text-neutral-900 mb-1.5 line-clamp-2 leading-snug tracking-tight">
                         {note.title || 'Catatan Tanpa Judul'}
                     </h4>
 
@@ -481,53 +532,59 @@ export default function WorkspaceExplorer({
                     <p className="text-xs text-neutral-600 font-medium line-clamp-3 mb-4 leading-relaxed whitespace-pre-line break-words">
                         {snippet}
                     </p>
+                    </div>
                 </div>
 
                 {/* Row 5: Card Footer (Meta badges + Action buttons) */}
-                <div className="pt-3 border-t-2 border-black flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                <div className={`px-4 sm:px-5 py-3 bg-[#FAF8F4]/70 border-t border-neutral-200/80 flex items-center justify-between gap-2 ${isDragging ? 'opacity-20 pointer-events-none' : ''}`}>
+                    <div className="flex items-center gap-1.5 flex-wrap">
                         {checklistInfo && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-1.5 py-0.5 bg-[#E8F5E9] text-emerald-900 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F5E9] text-emerald-900 border border-neutral-900/20">
                                 <CheckSquare className="w-3 h-3 text-emerald-700" />
                                 {checklistInfo.done}/{checklistInfo.total}
                             </span>
                         )}
                         {note.drawing_data && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-1.5 py-0.5 bg-[#EDE7F6] text-purple-900 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" title="Memiliki Sketsa">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EDE7F6] text-purple-900 border border-neutral-900/20" title="Memiliki Sketsa">
                                 <PenTool className="w-3 h-3 text-purple-700" />
                                 Sketsa
                             </span>
                         )}
                         {attachmentsCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black px-1.5 py-0.5 bg-[#E0F2FE] text-sky-900 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]" title="Berkas Lampiran">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E0F2FE] text-sky-900 border border-neutral-900/20" title="Berkas Lampiran">
                                 <Paperclip className="w-3 h-3 text-sky-700" />
                                 {attachmentsCount}
                             </span>
                         )}
+                        {Boolean(note.allow_public_upload) && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D4FF32] text-neutral-900 border border-neutral-900" title="Mode Pengumpulan Tugas (Publik Bisa Upload Berkas)">
+                                Tugas
+                            </span>
+                        )}
                     </div>
 
-                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
                             type="button"
                             onClick={() => onOpenNoteShare(note)}
-                            className="w-7 h-7 bg-white hover:bg-[#69D2E7] border border-black shadow-[1.5px_1.5px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-all"
+                            className="w-7 h-7 rounded-lg bg-white hover:bg-[#BDEEF9] border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-all"
                             title="Bagikan Catatan"
                         >
-                            <Share2 className="w-3.5 h-3.5 text-black" />
+                            <Share2 className="w-3.5 h-3.5 text-neutral-900" />
                         </button>
                         {canEdit && (
                             <button
                                 type="button"
                                 onClick={() => onDeleteNote(note.id)}
-                                className="w-7 h-7 bg-white hover:bg-[#FF6B6B] border border-black shadow-[1.5px_1.5px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-all"
+                                className="w-7 h-7 rounded-lg bg-white hover:bg-[#FFD0D0] border border-neutral-900 shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-all"
                                 title="Hapus Catatan"
                             >
-                                <Trash2 className="w-3.5 h-3.5 text-black" />
+                                <Trash2 className="w-3.5 h-3.5 text-neutral-900" />
                             </button>
                         )}
                         <span
                             onClick={() => onSelectNote(note)}
-                            className="h-7 px-2.5 bg-[#FFDC58] hover:bg-[#FFE57F] border border-black font-heading font-black text-xs uppercase shadow-[1.5px_1.5px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center gap-1 cursor-pointer transition-all"
+                            className="h-7 px-2.5 rounded-lg bg-[#FFE066] hover:bg-[#ffe785] border border-neutral-900 font-heading font-bold text-xs shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 flex items-center gap-1 cursor-pointer transition-all"
                         >
                             Buka <ArrowRight className="w-3 h-3" />
                         </span>
@@ -538,28 +595,28 @@ export default function WorkspaceExplorer({
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             {/* 1. SEARCH, CATEGORY FILTER & PRIMARY CTA */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-white rounded-2xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]">
                 {/* Search Bar */}
                 <div className="flex-1 relative min-w-[200px]">
-                    <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
                     <input
                         type="text"
                         placeholder={`Cari catatan dalam ${activeGroupName}...`}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#FFFDF8] border-2 border-black font-medium focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#FAF8F4] rounded-lg border-[1.5px] border-neutral-900 font-medium focus:outline-none focus:bg-white shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]"
                     />
                 </div>
 
                 {/* Category Filter Pills */}
-                <div className="flex w-full sm:w-auto border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] shrink-0">
+                <div className="flex w-full sm:w-auto rounded-lg overflow-hidden border-[1.5px] border-neutral-900 text-xs font-bold shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] shrink-0">
                     <button
                         type="button"
                         onClick={() => setCategoryFilter('all')}
                         className={`flex-1 sm:flex-initial text-center px-3 py-2 cursor-pointer transition-colors ${
-                            categoryFilter === 'all' ? 'bg-black text-white font-black' : 'bg-white hover:bg-neutral-100'
+                            categoryFilter === 'all' ? 'bg-neutral-900 text-white' : 'bg-white hover:bg-neutral-50'
                         }`}
                     >
                         Semua
@@ -567,8 +624,8 @@ export default function WorkspaceExplorer({
                     <button
                         type="button"
                         onClick={() => setCategoryFilter('regular')}
-                        className={`flex-1 sm:flex-initial text-center px-3 py-2 border-l-2 border-black cursor-pointer transition-colors ${
-                            categoryFilter === 'regular' ? 'bg-[#FFDC58] text-black font-black' : 'bg-white hover:bg-neutral-100'
+                        className={`flex-1 sm:flex-initial text-center px-3 py-2 border-l-[1.5px] border-neutral-900 cursor-pointer transition-colors ${
+                            categoryFilter === 'regular' ? 'bg-[#FFE066] text-neutral-900' : 'bg-white hover:bg-neutral-50'
                         }`}
                     >
                         Catatan
@@ -576,8 +633,8 @@ export default function WorkspaceExplorer({
                     <button
                         type="button"
                         onClick={() => setCategoryFilter('task')}
-                        className={`flex-1 sm:flex-initial text-center px-3 py-2 border-l-2 border-black cursor-pointer transition-colors ${
-                            categoryFilter === 'task' ? 'bg-[#FF6B6B] text-black font-black' : 'bg-white hover:bg-neutral-100'
+                        className={`flex-1 sm:flex-initial text-center px-3 py-2 border-l-[1.5px] border-neutral-900 cursor-pointer transition-colors ${
+                            categoryFilter === 'task' ? 'bg-[#FFD0D0] text-neutral-900' : 'bg-white hover:bg-neutral-50'
                         }`}
                     >
                         Deadline
@@ -592,46 +649,46 @@ export default function WorkspaceExplorer({
                         onClick={() => onOpenCreateModal ? onOpenCreateModal('text') : setCreatorFocusTrigger((prev) => prev + 1)}
                         className="shrink-0 w-full sm:w-auto justify-center"
                     >
-                        <Plus className="w-4 h-4 mr-1.5" />
+                        <Plus className="w-4 h-4" />
                         Buat Catatan Baru
                     </NeoButton>
                 )}
             </div>
 
-            {/* 2. GOOGLE KEEP-STYLE QUICK BAR (CLICKS DIRECTLY OPEN MODAL) */}
+            {/* 2. GOOGLE KEEP-STYLE QUICK BAR */}
             {canEdit && groups.length > 0 && (
                 <div
                     onClick={() => onOpenCreateModal && onOpenCreateModal('text')}
-                    className="flex items-center justify-between gap-3 p-3 sm:p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all cursor-pointer select-none"
+                    className="flex items-center justify-between gap-3 p-3 sm:p-3.5 bg-white rounded-2xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] hover:shadow-[4px_4px_0px_0px_rgba(23,23,23,1)] hover:-translate-y-0.5 transition-all cursor-pointer select-none"
                 >
-                    <div className="flex items-center gap-2.5 text-neutral-500 font-bold text-xs sm:text-sm">
-                        <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-black" />
+                    <div className="flex items-center gap-2.5 text-neutral-500 font-semibold text-xs sm:text-sm">
+                        <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-neutral-900" />
                         <span>Tulis catatan baru...</span>
                     </div>
-                    <div className="flex items-center gap-1.5 sm:gap-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <button
                             type="button"
                             onClick={() => onOpenCreateModal && onOpenCreateModal('text')}
-                            className="p-1.5 sm:p-2 border border-black bg-white hover:bg-[#FFDC58] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                            className="p-2 rounded-lg border border-neutral-900 bg-white hover:bg-[#FFE066] transition-colors shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] cursor-pointer"
                             title="Catatan Teks Baru"
                         >
-                            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                         </button>
                         <button
                             type="button"
                             onClick={() => onOpenCreateModal && onOpenCreateModal('checklist')}
-                            className="p-1.5 sm:p-2 border border-black bg-white hover:bg-[#7FBC8C] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                            className="p-2 rounded-lg border border-neutral-900 bg-white hover:bg-[#BDEFD0] transition-colors shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] cursor-pointer"
                             title="Checklist Baru"
                         >
-                            <CheckSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                            <CheckSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                         </button>
                         <button
                             type="button"
                             onClick={() => onOpenCreateModal && onOpenCreateModal('drawing')}
-                            className="p-1.5 sm:p-2 border border-black bg-white hover:bg-[#A388EE] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                            className="p-2 rounded-lg border border-neutral-900 bg-white hover:bg-[#D7CCFA] transition-colors shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] cursor-pointer"
                             title="Sketsa / Gambar Baru"
                         >
-                            <PenTool className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                            <PenTool className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                         </button>
                     </div>
                 </div>
@@ -639,13 +696,12 @@ export default function WorkspaceExplorer({
 
             {/* 3. RESPONSIVE GRID OF NOTE CARDS */}
             {filteredNotes.length === 0 ? (
-                /* Empty State */
-                <div className="border-[3px] border-black bg-white p-12 text-center shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] space-y-4">
-                    <div className="w-16 h-16 bg-[#FFDC58] border-2 border-black flex items-center justify-center mx-auto shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-                        <BookOpen className="w-8 h-8 text-black" />
+                <div className="rounded-2xl border-[1.5px] border-neutral-900 bg-white p-10 sm:p-12 text-center shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] space-y-4">
+                    <div className="w-14 h-14 rounded-2xl bg-[#FFE066] border-[1.5px] border-neutral-900 flex items-center justify-center mx-auto shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]">
+                        <BookOpen className="w-7 h-7 text-neutral-900" />
                     </div>
                     <div>
-                        <h3 className="font-heading font-black text-xl uppercase text-black mb-1">
+                        <h3 className="font-heading font-bold text-lg sm:text-xl text-neutral-900 mb-1">
                             Belum Ada Catatan di {activeGroupName}
                         </h3>
                         <p className="text-xs sm:text-sm text-neutral-600 font-medium max-w-md mx-auto">
@@ -659,10 +715,10 @@ export default function WorkspaceExplorer({
                         <div className="pt-2">
                             <NeoButton
                                 variant="yellow"
-                                size="lg"
+                                size="md"
                                 onClick={() => onOpenCreateModal ? onOpenCreateModal('text') : setCreatorFocusTrigger((prev) => prev + 1)}
                             >
-                                <Plus className="w-4 h-4 mr-1.5" />
+                                <Plus className="w-4 h-4" />
                                 Mulai Tulis Catatan Sekarang
                             </NeoButton>
                         </div>
@@ -677,21 +733,21 @@ export default function WorkspaceExplorer({
                             onDragOver={(e) => handleDragOverSection(e, 'pinned')}
                             onDrop={handleDrop}
                         >
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-heading font-black uppercase text-black tracking-wider flex items-center gap-1.5 bg-[#FFDC58] border-2 border-black px-2.5 py-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                                    <Pin className="w-3.5 h-3.5 fill-black text-black" />
+                            <div className="flex items-center gap-2.5">
+                                <span className="text-xs font-heading font-bold text-neutral-900 flex items-center gap-1.5 bg-[#FFE066] rounded-full border-[1.5px] border-neutral-900 px-3 py-1 shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)]">
+                                    <Pin className="w-3.5 h-3.5 fill-neutral-900 text-neutral-900" />
                                     Disematkan ({pinnedNotes.length})
                                 </span>
-                                <div className="flex-1 h-[2px] bg-black" />
+                                <div className="flex-1 h-px bg-neutral-900/15" />
                             </div>
 
                             {pinnedNotes.length === 0 && draggedNoteId !== null ? (
-                                <div className="p-6 border-2 border-dashed border-black bg-[#FFFBEA] text-center font-heading font-black text-xs uppercase text-neutral-600 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                                    📌 Tarik dan lepas kartu di sini untuk menyematkan ke bagian atas
+                                <div className="p-6 rounded-2xl border-2 border-dashed border-neutral-900 bg-[#FFF3BF] shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] text-center font-heading font-bold text-xs text-neutral-900">
+                                    Tarik dan lepas kartu di sini untuk menyematkan ke bagian atas
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                                    {pinnedNotes.map((note) => renderCard(note, 'pinned'))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                                    {pinnedNotes.map((note, idx) => renderCard(note, 'pinned', idx))}
                                 </div>
                             )}
                         </div>
@@ -705,22 +761,22 @@ export default function WorkspaceExplorer({
                             onDrop={handleDrop}
                         >
                             {pinnedNotes.length > 0 && (
-                                <div className="flex items-center gap-2 pt-2">
-                                    <span className="text-xs font-heading font-black uppercase text-neutral-800 tracking-wider flex items-center gap-1.5 bg-neutral-100 border-2 border-black px-2.5 py-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                                        <FileText className="w-3.5 h-3.5 text-neutral-700" />
+                                <div className="flex items-center gap-2.5 pt-2">
+                                    <span className="text-xs font-heading font-bold text-neutral-700 flex items-center gap-1.5 bg-white rounded-full border border-neutral-900/25 px-3 py-1">
+                                        <FileText className="w-3.5 h-3.5 text-neutral-600" />
                                         Lainnya ({otherNotes.length})
                                     </span>
-                                    <div className="flex-1 h-[2px] bg-neutral-300" />
+                                    <div className="flex-1 h-px bg-neutral-900/10" />
                                 </div>
                             )}
 
                             {otherNotes.length === 0 && draggedNoteId !== null && pinnedNotes.length > 0 ? (
-                                <div className="p-6 border-2 border-dashed border-black bg-neutral-50 text-center font-heading font-black text-xs uppercase text-neutral-600 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                                <div className="p-6 rounded-2xl border-2 border-dashed border-neutral-900 bg-[#FAF8F4] shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] text-center font-heading font-bold text-xs text-neutral-900">
                                     Tarik dan lepas kartu di sini untuk membatalkan sematan
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                                    {visibleOtherNotes.map((note) => renderCard(note, 'other'))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                                    {visibleOtherNotes.map((note, idx) => renderCard(note, 'other', idx))}
                                 </div>
                             )}
                         </div>
@@ -732,22 +788,22 @@ export default function WorkspaceExplorer({
                             {hasMore ? (
                                 <div className="flex flex-col items-center justify-center gap-3">
                                     {isLoadingMore ? (
-                                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] font-bold text-xs uppercase animate-pulse">
+                                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] font-semibold text-xs animate-pulse">
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                            Memuat Catatan Lainnya...
+                                            Memuat catatan lainnya...
                                         </div>
                                     ) : (
                                         <button
                                             type="button"
                                             onClick={() => setVisibleCount((prev) => prev + 12)}
-                                            className="px-4 py-2 bg-white hover:bg-[#FFDC58] border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:translate-x-0.5 hover:translate-y-0.5 font-heading font-black text-xs uppercase transition-all cursor-pointer"
+                                            className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFE066] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] font-heading font-bold text-xs transition-all cursor-pointer"
                                         >
                                             Muat Lebih Banyak ({otherNotes.length - visibleCount} catatan tersisa)
                                         </button>
                                     )}
                                 </div>
                             ) : (
-                                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F4F0EA] border-2 border-black text-[11px] font-heading font-bold uppercase text-neutral-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-900/20 text-[11px] font-heading font-semibold text-neutral-600">
                                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                                     Menampilkan seluruh {filteredNotes.length} catatan
                                 </div>

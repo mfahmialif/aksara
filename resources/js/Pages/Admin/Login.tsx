@@ -30,24 +30,24 @@ export default function Login({ errors = {} }: LoginProps) {
     };
 
     return (
-        <div className="min-h-screen bg-[#FFFDF8] flex flex-col justify-center items-center p-4 font-sans">
+        <div className="min-h-screen bg-[#FAF8F4] flex flex-col justify-center items-center p-4 font-sans">
             <Head title="Login Admin Aksara" />
 
             <div className="w-full max-w-md">
                 <div className="text-center mb-6">
                     <DebouncedPrefetchLink
                         href="/"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-black mb-4 uppercase tracking-wider"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-neutral-900 mb-4"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         Kembali ke Halaman Utama
                     </DebouncedPrefetchLink>
 
-                    <div className="w-16 h-16 bg-black border-[3px] border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center mx-auto mb-3 p-1.5 overflow-hidden">
+                    <div className="w-16 h-16 rounded-2xl bg-neutral-900 border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] flex items-center justify-center mx-auto mb-3 p-1.5 overflow-hidden">
                         <img src="/logo.png" alt="Aksara" className="w-full h-full object-contain" />
                     </div>
 
-                    <h1 className="text-2xl sm:text-3xl font-black font-heading uppercase tracking-tight text-black">
+                    <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-neutral-900">
                         Panel Admin Aksara
                     </h1>
                     <p className="text-xs text-neutral-600 font-medium mt-1">
@@ -58,7 +58,7 @@ export default function Login({ errors = {} }: LoginProps) {
                 <NeoCard color="bg-white" shadowSize="lg" className="p-6 sm:p-8">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         {errors.login && (
-                            <div className="p-3 bg-[#FF6B6B] border-2 border-black text-xs font-bold text-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                            <div className="p-3 rounded-xl bg-[#FFEAEA] border-[1.5px] border-neutral-900 text-xs font-semibold text-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]">
                                 {errors.login}
                             </div>
                         )}

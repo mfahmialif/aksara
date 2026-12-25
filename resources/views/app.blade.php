@@ -28,6 +28,11 @@
         <meta name="keywords" content="aksara notes, workspace, catatan kuliah, neo-brutalism notes, kolaborasi catatan, manajemen tugas">
         <meta name="author" content="Aksara">
         <meta name="theme-color" content="#FFDC58">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="Aksara">
+        <link rel="manifest" href="/manifest.webmanifest">
         <link rel="canonical" href="{{ $seoUrl }}">
 
         <!-- Open Graph / Facebook / WhatsApp / LinkedIn / Telegram -->
@@ -50,7 +55,7 @@
         <meta name="twitter:image" content="{{ $seoImage }}">
 
         <link rel="icon" type="image/png" href="/logo.png">
-        <link rel="apple-touch-icon" href="/logo.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
         <!-- Google Fonts: Space Grotesk & Plus Jakarta Sans -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +66,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         @inertiaHead
     </head>
-    <body class="font-sans antialiased bg-[#FFFDF8] text-slate-900 selection:bg-[#FFDC58] selection:text-black min-h-screen">
+    <body class="font-sans antialiased bg-[#FAF8F4] text-neutral-900 selection:bg-[#FFE066] selection:text-neutral-900 min-h-screen">
         @inertia
     </body>
 </html>

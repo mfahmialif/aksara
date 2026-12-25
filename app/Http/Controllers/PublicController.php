@@ -77,8 +77,12 @@ class PublicController extends Controller
         return null;
     }
 
-    public function welcome()
+    public function welcome(Request $request)
     {
+        if (auth('web')->check() && ($request->query('source') === 'pwa' || ! $request->boolean('stay'))) {
+            return redirect()->route('apps.index');
+        }
+
         $demoUsers = User::where('is_active', true)->limit(5)->get();
 
         $seo = [
@@ -202,7 +206,7 @@ class PublicController extends Controller
 
         $user = auth('web')->user();
         $isOwner = $user && $app && $app->owner_id === $user->id;
-        $isCollaborator = ($user && $app) ? $app->isCollaborator($user) : false;
+        $isCollaborator = ($user && $app) ? ($app->isCollaborator($user) || $group->isCollaborator($user)) : false;
         $canEdit = $group->canUserEdit($user);
 
         $selectedNoteId = $request->query('note_id');
@@ -280,7 +284,7 @@ class PublicController extends Controller
         $app = $note->group?->app;
         $user = auth('web')->user();
         $isOwner = $user && $app && $app->owner_id === $user->id;
-        $isCollaborator = ($user && $app) ? ($app->isCollaborator($user) || $note->isCollaborator($user)) : false;
+        $isCollaborator = ($user && $app) ? ($app->isCollaborator($user) || $note->group?->isCollaborator($user) || $note->isCollaborator($user)) : false;
         $canEdit = $note->canUserEdit($user);
         $isSaved = $user ? SavedSharedLink::where('user_id', $user->id)->where('item_type', 'note')->where('item_id', $note->id)->exists() : false;
         $userReminder = $user ? UserNoteReminder::where('user_id', $user->id)->where('note_id', $note->id)->first() : null;

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\AppNotification;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -55,11 +56,18 @@ class HandleInertiaRequests extends Middleware
                     'role' => $request->user('admin')->role,
                 ] : null,
             ],
-            'flash' => [
-                'success' => $request->session()->get('success'),
-                'error' => $request->session()->get('error'),
-                'info' => $request->session()->get('info'),
-            ],
+            'flash' => function () use ($request): array {
+                $success = $request->session()->get('success');
+                $error = $request->session()->get('error');
+                $info = $request->session()->get('info');
+
+                return [
+                    'id' => ($success || $error || $info) ? Str::uuid()->toString() : null,
+                    'success' => $success,
+                    'error' => $error,
+                    'info' => $info,
+                ];
+            },
             'notifications_summary' => $request->user('web') ? [
                 'unread_count' => AppNotification::where('user_id', $request->user('web')->id)
                     ->whereNull('read_at')

@@ -22,18 +22,18 @@ export default function MemberLayout({
     workspaceFolders,
 }: MemberLayoutProps) {
     return (
-        <div className="min-h-screen bg-[#FFFDF8] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#FAF8F4] flex flex-col font-sans text-neutral-900">
             {title && <Head title={title} />}
             <Navbar workspaceNav={workspaceNav} workspaceFolders={workspaceFolders} />
 
             {header}
 
             {noPadding ? (
-                <main className="flex-1 w-full">
+                <main className="flex-1 w-full aksara-page-enter">
                     {children}
                 </main>
             ) : (
-                <main className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 md:py-8 ${maxWidth}`}>
+                <main className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 md:py-8 aksara-page-enter ${maxWidth}`}>
                     {children}
                 </main>
             )}

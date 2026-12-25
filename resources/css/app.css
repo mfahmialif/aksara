@@ -4,27 +4,31 @@
 @source '../../resources/js/**/*.{js,ts,jsx,tsx}';
 
 @theme {
-    --color-neo-yellow: #FFDC58;
-    --color-neo-purple: #A388EE;
-    --color-neo-mint: #7FBC8C;
-    --color-neo-coral: #FF6B6B;
-    --color-neo-sky: #69D2E7;
-    --color-neo-pink: #FF8FAB;
-    --color-neo-orange: #FFA94D;
-    --color-neo-cream: #FFFDF8;
-    --color-neo-muted: #F4F0EA;
+    --color-neo-yellow: #FFE066;
+    --color-neo-purple: #B6A0F5;
+    --color-neo-mint: #8CE0A4;
+    --color-neo-coral: #FF7E7E;
+    --color-neo-sky: #7CE0F4;
+    --color-neo-pink: #FF9EB5;
+    --color-neo-orange: #FFB366;
+    --color-neo-cream: #FAF8F4;
+    --color-neo-muted: #F3EFE8;
 
     --font-heading: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
 
 :root {
-    --neo-border-color: #000000;
+    --neo-border-color: #171717;
+}
+
+html {
+    scrollbar-gutter: stable;
 }
 
 body {
-    background-color: #FFFDF8;
-    color: #111111;
+    background-color: #FAF8F4;
+    color: #171717;
     font-family: var(--font-body);
 }
 
@@ -32,40 +36,44 @@ h1, h2, h3, h4, h5, h6, .font-heading {
     font-family: var(--font-heading);
 }
 
-/* Neobrutalism Utility Classes */
+/* Soft Neo-Brutalism Utility Classes */
 .neo-box {
     background-color: #ffffff;
-    border: 2px solid #000000;
-    box-shadow: 4px 4px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 0.75rem;
+    box-shadow: 3px 3px 0px 0px #171717;
 }
 
 .neo-box-lg {
     background-color: #ffffff;
-    border: 3px solid #000000;
-    box-shadow: 6px 6px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 1rem;
+    box-shadow: 4px 4px 0px 0px #171717;
 }
 
 .neo-box-sm {
     background-color: #ffffff;
-    border: 2px solid #000000;
-    box-shadow: 2px 2px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 0.625rem;
+    box-shadow: 2px 2px 0px 0px #171717;
 }
 
 .neo-btn {
-    border: 2px solid #000000;
-    box-shadow: 4px 4px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 0.625rem;
+    box-shadow: 2.5px 2.5px 0px 0px #171717;
     font-weight: 700;
     transition: all 150ms ease-out;
 }
 
 .neo-btn:hover:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0px 0px #000000;
+    transform: translate(1px, 1px);
+    box-shadow: 1.5px 1.5px 0px 0px #171717;
 }
 
 .neo-btn:active:not(:disabled) {
-    transform: translate(4px, 4px);
-    box-shadow: 0px 0px 0px 0px #000000;
+    transform: translate(2.5px, 2.5px);
+    box-shadow: 0px 0px 0px 0px #171717;
 }
 
 .neo-btn:disabled {
@@ -74,21 +82,23 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 .neo-input {
-    border: 2px solid #000000;
-    box-shadow: 3px 3px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 0.625rem;
+    box-shadow: 2px 2px 0px 0px #171717;
     outline: none;
     transition: all 150ms ease;
     background-color: #ffffff;
 }
 
 .neo-input:focus {
-    box-shadow: 5px 5px 0px 0px #000000;
-    border-color: #000000;
+    box-shadow: 3px 3px 0px 0px #171717;
+    border-color: #171717;
 }
 
 .neo-badge {
-    border: 1.5px solid #000000;
-    box-shadow: 2px 2px 0px 0px #000000;
+    border: 1.5px solid #171717;
+    border-radius: 9999px;
+    box-shadow: 1.5px 1.5px 0px 0px #171717;
     font-weight: 700;
 }
 
@@ -99,13 +109,11 @@ h1, h2, h3, h4, h5, h6, .font-heading {
     font-style: italic;
 }
 
-/* Modal Open Lock - Prevents background page scrolling while modal is open */
+/* Modal Open Lock - Prevents background page scrolling while modal is open without resetting scrollY */
 html.modal-open,
 body.modal-open {
     overflow: hidden !important;
-    height: 100% !important;
     overscroll-behavior: none !important;
-    touch-action: none;
 }
 
 /* Hide scrollbar across all browsers */
@@ -258,7 +266,7 @@ body.modal-open {
     }
     to {
         opacity: 0;
-        transform: translateY(12px) scale(0.97);
+        transform: translateY(8px) scale(0.975);
     }
 }
 
@@ -280,14 +288,25 @@ body.modal-open {
     }
     to {
         opacity: 0;
-        transform: translateY(28px);
+        transform: translateY(24px);
+    }
+}
+
+@keyframes aksaraPopOut {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.96);
     }
 }
 
 @keyframes aksaraPanelEnter {
     from {
         opacity: 0;
-        transform: translateY(5px);
+        transform: translateY(6px);
     }
     to {
         opacity: 1;
@@ -298,7 +317,7 @@ body.modal-open {
 @keyframes aksaraCardEnter {
     from {
         opacity: 0;
-        transform: translateY(8px) scale(0.985);
+        transform: translateY(10px) scale(0.985);
     }
     to {
         opacity: 1;
@@ -306,38 +325,136 @@ body.modal-open {
     }
 }
 
+@keyframes aksaraPageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes aksaraDropdownEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes aksaraSidebarEnter {
+    from {
+        opacity: 0;
+        transform: translateX(-12px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes aksaraToastEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes aksaraPopIn {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
 .aksara-backdrop-enter {
-    animation: aksaraFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: aksaraFadeIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity;
 }
 
 .aksara-backdrop-exit {
-    animation: aksaraFadeOut 160ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: aksaraFadeOut 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    will-change: opacity;
 }
 
 .aksara-modal-enter {
-    animation: aksaraSheetEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: aksaraSheetEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
 }
 
 .aksara-modal-exit {
-    animation: aksaraSheetExit 160ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: aksaraSheetExit 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    will-change: opacity, transform;
+}
+
+.aksara-sheet-enter {
+    animation: aksaraSheetEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+}
+
+.aksara-sheet-exit {
+    animation: aksaraSheetExit 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    will-change: opacity, transform;
+}
+
+.aksara-pop-in {
+    animation: aksaraPopIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+}
+
+.aksara-pop-out {
+    animation: aksaraPopOut 170ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    will-change: opacity, transform;
 }
 
 @media (min-width: 640px) {
     .aksara-modal-enter {
-        animation: aksaraModalEnter 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: aksaraModalEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .aksara-modal-exit {
-        animation: aksaraModalExit 160ms cubic-bezier(0.4, 0, 1, 1) both;
+        animation: aksaraModalExit 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 }
 
 .aksara-panel-enter {
-    animation: aksaraPanelEnter 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: aksaraPanelEnter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .aksara-card-enter {
-    animation: aksaraCardEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: aksaraCardEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aksara-page-enter {
+    animation: aksaraPageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.aksara-dropdown-enter {
+    transform-origin: top right;
+    animation: aksaraDropdownEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aksara-sidebar-enter {
+    transform-origin: left center;
+    animation: aksaraSidebarEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aksara-toast-enter {
+    transform-origin: top right;
+    animation: aksaraToastEnter 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -345,8 +462,16 @@ body.modal-open {
     .aksara-backdrop-exit,
     .aksara-modal-enter,
     .aksara-modal-exit,
+    .aksara-sheet-enter,
+    .aksara-sheet-exit,
     .aksara-panel-enter,
-    .aksara-card-enter {
+    .aksara-card-enter,
+    .aksara-page-enter,
+    .aksara-dropdown-enter,
+    .aksara-sidebar-enter,
+    .aksara-toast-enter,
+    .aksara-pop-in,
+    .aksara-pop-out {
         animation: none !important;
     }
 }

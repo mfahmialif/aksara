@@ -60,6 +60,7 @@ class NoteController extends Controller
             'is_public' => false,
             'public_token' => 'note-'.Str::random(24),
             'public_permission' => 'read',
+            'allow_public_upload' => $request->boolean('allow_public_upload', false),
         ]);
 
         ActivityLogger::log('CREATE_NOTE', "Membuat catatan '{$note->title}' dalam grup '{$group->name}'", $note);
@@ -185,7 +186,16 @@ class NoteController extends Controller
             'sort_order' => 'nullable|integer',
             'is_public' => 'sometimes|boolean',
             'public_token' => 'sometimes|nullable|string|max:64',
+            'allow_public_upload' => 'sometimes|boolean',
         ]);
+
+        if (
+            array_key_exists('allow_public_upload', $validated)
+            && (bool) $validated['allow_public_upload'] !== (bool) $note->allow_public_upload
+            && ! $note->isOwnerOrCollaborator($user)
+        ) {
+            abort(403, 'Hanya pemilik atau kolaborator yang dapat mengubah pengaturan upload tugas publik.');
+        }
 
         if (isset($validated['note_group_id']) && $validated['note_group_id'] !== $note->note_group_id) {
             $targetGroup = NoteGroup::findOrFail($validated['note_group_id']);
@@ -403,7 +413,7 @@ class NoteController extends Controller
         $user = Auth::user();
         $note = Note::with('group.app')->findOrFail($id);
 
-        if (! $note->canUserEdit($user)) {
+        if (! $note->canUserUploadAttachments($user)) {
             abort(403, 'Anda tidak memiliki izin mengunggah file ke catatan ini.');
         }
 

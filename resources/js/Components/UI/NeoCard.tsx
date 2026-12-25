@@ -2,7 +2,7 @@ import React from 'react';
 
 interface NeoCardProps extends React.HTMLAttributes<HTMLDivElement> {
     children: React.ReactNode;
-    color?: string; // background color, defaults to white
+    color?: string;
     shadowSize?: 'sm' | 'md' | 'lg';
     hoverEffect?: boolean;
 }
@@ -16,18 +16,18 @@ export default function NeoCard({
     ...props
 }: NeoCardProps) {
     const shadowMap = {
-        sm: 'shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]',
-        md: 'shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]',
-        lg: 'shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]',
+        sm: 'shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]',
+        md: 'shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]',
+        lg: 'shadow-[4px_4px_0px_0px_rgba(23,23,23,1)]',
     };
 
     return (
         <div
             className={`
-                border-2 border-black
+                rounded-xl border-[1.5px] border-neutral-900 aksara-card-enter
                 ${color}
                 ${shadowMap[shadowSize]}
-                ${hoverEffect ? 'transition-all duration-150 ease-out hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]' : ''}
+                ${hoverEffect ? 'transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(23,23,23,1)]' : ''}
                 ${className}
             `}
             {...props}

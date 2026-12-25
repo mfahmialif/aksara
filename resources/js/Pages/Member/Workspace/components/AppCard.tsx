@@ -73,43 +73,43 @@ export default function AppCard({
             color="bg-white"
             shadowSize="md"
             hoverEffect
-            className="flex flex-col justify-between overflow-hidden"
+            className="h-full flex flex-col justify-between overflow-hidden"
         >
-            <div>
-                {/* Colored Top Header */}
-                <div className={`${themeBg} p-4 border-b-2 border-black flex items-center justify-between`}>
+            <div className="flex-1 flex flex-col">
+                {/* Soft Pastel Header */}
+                <div className={`${themeBg} p-4 min-h-[72px] border-b-[1.5px] border-neutral-900 flex items-center justify-between gap-2`}>
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-2 bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] shrink-0">
-                            <BookOpen className="w-5 h-5 text-black" />
+                        <div className="p-2 rounded-xl bg-white/90 backdrop-blur-xs border-[1.5px] border-neutral-900 shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)] shrink-0">
+                            <BookOpen className="w-4 h-4 text-neutral-900" />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="font-heading font-black text-lg text-black truncate max-w-[180px]">
+                            <h3 className="font-heading font-bold text-base sm:text-lg text-neutral-900 truncate max-w-[180px] tracking-tight">
                                 {app.name}
                             </h3>
                             {!isOwner && (
-                                <p className="text-[10px] text-neutral-800 font-bold truncate max-w-[180px]">
+                                <p className="text-[11px] text-neutral-800/80 font-medium truncate max-w-[180px]">
                                     Pemilik: {app.owner?.name || 'Pengguna Lain'}
                                 </p>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                         {isSaved && (
                             <button
                                 type="button"
                                 onClick={handleRemoveSaved}
                                 disabled={isRemoving}
                                 title="Hapus dari daftar tersimpan"
-                                className="p-1 bg-[#7FBC8C] hover:bg-rose-400 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-colors group cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white/85 hover:bg-rose-100 border border-neutral-900/25 hover:border-neutral-900 transition-all group cursor-pointer"
                             >
-                                <BookmarkCheck className="w-3.5 h-3.5 text-black group-hover:hidden" />
-                                <Trash2 className="w-3.5 h-3.5 text-black hidden group-hover:block" />
+                                <BookmarkCheck className="w-3.5 h-3.5 text-emerald-700 group-hover:hidden" />
+                                <Trash2 className="w-3.5 h-3.5 text-rose-700 hidden group-hover:block" />
                             </button>
                         )}
                         {isShared && (
-                            <span title="Ruang Kolaborasi" className="p-1 bg-white border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
-                                <Users className="w-3.5 h-3.5 text-black" />
+                            <span title="Ruang Kolaborasi" className="p-1.5 rounded-lg bg-white/85 border border-neutral-900/25">
+                                <Users className="w-3.5 h-3.5 text-neutral-900" />
                             </span>
                         )}
                         {onDuplicate && Boolean(app.is_duplicable) && (
@@ -121,9 +121,9 @@ export default function AppCard({
                                     onDuplicate(app);
                                 }}
                                 title="Duplikat Ruang Kerja Ini"
-                                className="p-1 bg-white hover:bg-[#69D2E7] border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white/85 hover:bg-white border border-neutral-900/25 hover:border-neutral-900 transition-all cursor-pointer"
                             >
-                                <Copy className="w-3.5 h-3.5 text-black" />
+                                <Copy className="w-3.5 h-3.5 text-neutral-900" />
                             </button>
                         )}
                         {onSync && Boolean(app.cloned_from_id) && (
@@ -135,9 +135,9 @@ export default function AppCard({
                                     onSync(app);
                                 }}
                                 title="Tarik Sinkronisasi dari Ruang Kerja Asal"
-                                className="p-1 bg-white hover:bg-[#A6E3A1] border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white/85 hover:bg-white border border-neutral-900/25 hover:border-neutral-900 transition-all cursor-pointer"
                             >
-                                <RefreshCw className="w-3.5 h-3.5 text-black" />
+                                <RefreshCw className="w-3.5 h-3.5 text-neutral-900" />
                             </button>
                         )}
                         {(isOwner || isShared) && onEdit && (
@@ -149,9 +149,9 @@ export default function AppCard({
                                     onEdit(app);
                                 }}
                                 title="Pengaturan & Edit Ruang Kerja"
-                                className="p-1 bg-white hover:bg-[#FFDC58] border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white/85 hover:bg-white border border-neutral-900/25 hover:border-neutral-900 transition-all cursor-pointer"
                             >
-                                <Settings className="w-3.5 h-3.5 text-black" />
+                                <Settings className="w-3.5 h-3.5 text-neutral-900" />
                             </button>
                         )}
                         {isOwner && onDelete && (
@@ -163,16 +163,16 @@ export default function AppCard({
                                     onDelete(app);
                                 }}
                                 title="Hapus Ruang Kerja"
-                                className="p-1 bg-white hover:bg-[#FF6B6B] border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg bg-white/85 hover:bg-rose-100 border border-neutral-900/25 hover:border-neutral-900 transition-all cursor-pointer"
                             >
-                                <Trash2 className="w-3.5 h-3.5 text-black" />
+                                <Trash2 className="w-3.5 h-3.5 text-neutral-900" />
                             </button>
                         )}
-                        <span title={app.is_public ? (app.public_permission === 'edit' ? 'Publik (Bisa Diedit)' : 'Publik (Hanya Baca)') : 'Privat'}>
+                        <span className="p-1.5 rounded-lg bg-white/60" title={app.is_public ? (app.public_permission === 'edit' ? 'Publik (Bisa Diedit)' : 'Publik (Hanya Baca)') : 'Privat'}>
                             {app.is_public ? (
-                                <Globe className={`w-4 h-4 ${app.public_permission === 'edit' ? 'text-emerald-700' : 'text-black'}`} />
+                                <Globe className={`w-3.5 h-3.5 ${app.public_permission === 'edit' ? 'text-emerald-700' : 'text-neutral-900'}`} />
                             ) : (
-                                <Lock className="w-4 h-4 text-black/60" />
+                                <Lock className="w-3.5 h-3.5 text-neutral-600" />
                             )}
                         </span>
                     </div>
@@ -200,15 +200,15 @@ export default function AppCard({
                         </div>
                     )}
 
-                    <div className="flex items-center gap-2 text-xs font-bold text-neutral-800 flex-wrap">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 flex-wrap">
                         {isSaved && (
-                            <span className="px-2 py-0.5 bg-[#7FBC8C] text-black border border-black text-[10px] uppercase font-black">
+                            <span className="px-2 py-0.5 rounded-full bg-[#BDEFD0] text-neutral-900 border border-neutral-900 text-[10px] font-bold">
                                 Link Tersimpan
                             </span>
                         )}
                         {Boolean(app.cloned_from_id) && (
                             <span
-                                className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-black text-[10px] uppercase font-black flex items-center gap-1"
+                                className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-neutral-900 text-[10px] font-bold flex items-center gap-1"
                                 title={`Hasil duplikasi dari: ${app.cloned_from?.name || 'Ruang Kerja Induk'}`}
                             >
                                 <GitFork className="w-3 h-3 text-amber-800" />
@@ -223,17 +223,17 @@ export default function AppCard({
                                     e.stopPropagation();
                                     onViewClones?.(app);
                                 }}
-                                className="px-2 py-0.5 bg-[#E0E7FF] hover:bg-[#c7d2fe] border border-black text-[10px] uppercase font-black flex items-center gap-1 cursor-pointer transition-colors"
+                                className="px-2 py-0.5 rounded-full bg-[#E0E7FF] hover:bg-[#c7d2fe] border border-neutral-900 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
                                 title={`Total ${app.clone_count} kali diduplikat (${app.active_clones_count || 0} pengguna aktif saat ini). Klik untuk melihat daftar.`}
                             >
                                 <GitFork className="w-3 h-3 text-indigo-700" />
                                 <span>{app.clone_count} Duplikat</span>
                             </button>
                         )}
-                        <span className="px-2 py-0.5 bg-[#F4F0EA] border border-black">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F4] border border-neutral-900/20 text-neutral-800">
                             {app.groups?.length || 0} {app.topic_label || 'Topik'}
                         </span>
-                        <span className="px-2 py-0.5 bg-[#F4F0EA] border border-black">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F4] border border-neutral-900/20 text-neutral-800">
                             {totalNotes} Catatan
                         </span>
                     </div>
@@ -245,10 +245,10 @@ export default function AppCard({
                     href={`/app/${app.id}`}
                     prefetch="hover"
                     cacheFor="1m"
-                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] font-heading font-bold text-xs uppercase transition-all active:translate-x-0.5 active:translate-y-0.5 ${
+                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] font-heading font-bold text-xs transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_rgba(23,23,23,1)] ${
                         isSaved
-                            ? 'bg-[#7FBC8C] hover:bg-[#6fae7c] text-black'
-                            : (isShared ? 'bg-[#A388EE] hover:bg-[#9172e9] text-black' : 'bg-white hover:bg-neutral-100 text-black')
+                            ? 'bg-[#BDEFD0] hover:bg-[#a9e8c1] text-neutral-900'
+                            : (isShared ? 'bg-[#D7CCFA] hover:bg-[#cabaf8] text-neutral-900' : 'bg-white hover:bg-[#FFE066]/40 text-neutral-900')
                     }`}
                 >
                     {isSaved ? 'Buka Link Tersimpan' : (isShared ? 'Buka Kolaborasi' : 'Buka Workspace')}

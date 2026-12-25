@@ -1,24 +1,35 @@
 let modalCount = 0;
-let originalOverflow = '';
-let originalPaddingRight = '';
+
+function hasVisibleModalOverlay(): boolean {
+    if (typeof document === 'undefined') return false;
+    return Boolean(document.querySelector('[data-aksara-overlay="true"], .fixed.inset-0.z-50, [role="dialog"]'));
+}
+
+export function isTopmostOverlay(element: HTMLElement | null): boolean {
+    if (typeof document === 'undefined' || !element) return false;
+    const overlays = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-aksara-overlay="true"]:not([data-aksara-exiting="true"])')
+    );
+    if (overlays.length === 0) return false;
+    return overlays[overlays.length - 1] === element;
+}
 
 export function lockBodyScroll(): void {
     if (typeof document === 'undefined') return;
 
     modalCount++;
     if (modalCount === 1) {
-        // Prevent layout shift from scrollbar disappearing
-        const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
-        originalOverflow = document.body.style.overflow;
-        originalPaddingRight = document.body.style.paddingRight;
-
-        if (scrollBarWidth > 0) {
-            document.body.style.paddingRight = `${scrollBarWidth}px`;
-        }
+        const beforeWidth = document.documentElement.clientWidth;
 
         document.documentElement.classList.add('modal-open');
         document.body.classList.add('modal-open');
-        document.body.style.overflow = 'hidden';
+
+        // Only compensate scrollbar width if scrollbar-gutter: stable didn't already reserve it
+        const afterWidth = document.documentElement.clientWidth;
+        const shift = afterWidth - beforeWidth;
+        if (shift > 0) {
+            document.body.style.paddingRight = `${shift}px`;
+        }
     }
 }
 
@@ -43,25 +54,20 @@ export function unlockBodyScroll(): void {
     if (modalCount === 0) {
         forceUnlockBodyScroll();
     } else {
-        // Safety check: if all modal overlays have unmounted from DOM,
-        // force unlock so the page scroll is guaranteed never to stay frozen
         setTimeout(() => {
-            const hasVisibleModal = document.querySelector('.fixed.inset-0.z-50, [role="dialog"]');
-            if (!hasVisibleModal) {
+            if (!hasVisibleModalOverlay()) {
                 forceUnlockBodyScroll();
             }
-        }, 50);
+        }, 60);
     }
 }
 
-// Global safety listener for browser history navigation
 if (typeof window !== 'undefined') {
     window.addEventListener('popstate', () => {
         setTimeout(() => {
-            const hasVisibleModal = document.querySelector('.fixed.inset-0.z-50, [role="dialog"]');
-            if (!hasVisibleModal) {
+            if (!hasVisibleModalOverlay()) {
                 forceUnlockBodyScroll();
             }
-        }, 50);
+        }, 250);
     });
 }

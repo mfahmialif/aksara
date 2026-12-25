@@ -159,60 +159,51 @@ export default function NoteEditor({
     });
     const [mobileTopicDrawerOpen, setMobileTopicDrawerOpen] = useState(false);
 
-    // Sync updated client-side groups/app into Inertia's base history entry so Back/Forward never restores stale props
-    const syncInertiaPropsToHistory = () => {
+    // Sync updated client-side groups/app/url into Inertia's current history entry without triggering reload or animation replay
+    const getBaseWorkspaceUrl = () => {
+        if (typeof window === 'undefined') return `/app/${app.id}`;
+        if (!is_public_view) return `/app/${app.id}`;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('note_id');
+        url.searchParams.delete('draft');
+        return url.pathname + (url.search || '');
+    };
+
+    const syncInertiaPropsToHistory = (targetUrl?: string) => {
         if (typeof window === 'undefined') return;
-        if (window.history.state?.aksaraModal) return;
+        const nextUrl = targetUrl || (window.location.pathname + (window.location.search || ''));
         router.replace({
+            url: nextUrl,
             preserveState: true,
             preserveScroll: true,
             props: (currentProps) => ({
                 ...currentProps,
                 app: localAppRef.current,
                 groups: localGroupsRef.current,
+                selected_note: null,
+                flash: { id: null, success: null, error: null, info: null },
             }),
         });
     };
 
-    const expectingModalPopRef = useRef(false);
-    const expectingModalPopTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-    // Helper to push history state for modals (so mobile back button closes modal instead of leaving page)
-    const pushModalState = (modalName: string, url?: string) => {
+    const replaceNoteUrl = (noteId?: string | null) => {
         if (typeof window === 'undefined') return;
-        const currentState = window.history.state || {};
-        window.history.pushState({ ...currentState, aksaraModal: modalName }, '', url || window.location.href);
-    };
-
-    const popModalStateIfActive = (modalName: string, fallbackUrl?: string) => {
-        if (typeof window === 'undefined') return;
-        if (window.history.state?.aksaraModal === modalName) {
-            expectingModalPopRef.current = true;
-            if (expectingModalPopTimerRef.current) {
-                clearTimeout(expectingModalPopTimerRef.current);
-            }
-            expectingModalPopTimerRef.current = setTimeout(() => {
-                expectingModalPopRef.current = false;
-            }, 500);
-            window.history.back();
-        } else if (fallbackUrl) {
-            const currentState = window.history.state || {};
-            window.history.replaceState({ ...currentState, aksaraModal: undefined }, '', fallbackUrl);
-            syncInertiaPropsToHistory();
+        const url = new URL(window.location.href);
+        url.searchParams.delete('note_id');
+        url.searchParams.delete('draft');
+        if (noteId === '__draft__') {
+            url.searchParams.set('draft', 'new');
+        } else if (noteId) {
+            url.searchParams.set('note_id', noteId);
         }
+        const nextUrl = url.pathname + (url.search || '');
+        window.history.replaceState(window.history.state || {}, '', nextUrl);
+        return nextUrl;
     };
 
     const handleToggleTopicSidebar = (minimized?: boolean) => {
         if (typeof window !== 'undefined' && window.innerWidth < 768) {
-            setMobileTopicDrawerOpen((prev) => {
-                const next = !prev;
-                if (next) {
-                    pushModalState('mobile-drawer');
-                } else {
-                    popModalStateIfActive('mobile-drawer');
-                }
-                return next;
-            });
+            setMobileTopicDrawerOpen((prev) => !prev);
             return;
         }
         setIsTopicSidebarMinimized((prev) => {
@@ -261,170 +252,16 @@ export default function NoteEditor({
         group: null,
     });
 
-    const noteShareOpenRef = useRef(noteShareOpen);
-    useEffect(() => { noteShareOpenRef.current = noteShareOpen; }, [noteShareOpen]);
-
-    const noteCollabOpenRef = useRef(noteCollabOpen);
-    useEffect(() => { noteCollabOpenRef.current = noteCollabOpen; }, [noteCollabOpen]);
-
-    const groupShareModalStateRef = useRef(groupShareModalState);
-    useEffect(() => { groupShareModalStateRef.current = groupShareModalState; }, [groupShareModalState]);
-
-    const groupCollabModalStateRef = useRef(groupCollabModalState);
-    useEffect(() => { groupCollabModalStateRef.current = groupCollabModalState; }, [groupCollabModalState]);
-
-    const folderModalStateRef = useRef(folderModalState);
-    useEffect(() => { folderModalStateRef.current = folderModalState; }, [folderModalState]);
-
-    const editAppModalOpenRef = useRef(editAppModalOpen);
-    useEffect(() => { editAppModalOpenRef.current = editAppModalOpen; }, [editAppModalOpen]);
-
-    const appCollabOpenRef = useRef(appCollabOpen);
-    useEffect(() => { appCollabOpenRef.current = appCollabOpen; }, [appCollabOpen]);
-
-    const appShareOpenRef = useRef(appShareOpen);
-    useEffect(() => { appShareOpenRef.current = appShareOpen; }, [appShareOpen]);
-
-    const clonesModalOpenRef = useRef(clonesModalOpen);
-    useEffect(() => { clonesModalOpenRef.current = clonesModalOpen; }, [clonesModalOpen]);
-
-    const duplicateModalOpenRef = useRef(duplicateModalOpen);
-    useEffect(() => { duplicateModalOpenRef.current = duplicateModalOpen; }, [duplicateModalOpen]);
-
-    const syncModalOpenRef = useRef(syncModalOpen);
-    useEffect(() => { syncModalOpenRef.current = syncModalOpen; }, [syncModalOpen]);
-
-    const mobileTopicDrawerOpenRef = useRef(mobileTopicDrawerOpen);
-    useEffect(() => { mobileTopicDrawerOpenRef.current = mobileTopicDrawerOpen; }, [mobileTopicDrawerOpen]);
-
     const keepModalNoteRef = useRef(keepModalNote);
     useEffect(() => { keepModalNoteRef.current = keepModalNote; }, [keepModalNote]);
 
     const flushKeepModalRef = useRef<(() => Promise<void>) | null>(null);
-
-    // Initial note_id handling: push state so Back closes note rather than exiting
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const params = new URLSearchParams(window.location.search);
-            if (params.has('note_id')) {
-                const noteId = params.get('note_id');
-                const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
-                const currentState = window.history.state || {};
-                window.history.replaceState({ ...currentState, base: true }, '', baseUrl);
-                const modalUrl = is_public_view
-                    ? `${window.location.pathname}?note_id=${noteId}`
-                    : `/app/${app.id}?note_id=${noteId}`;
-                window.history.pushState({ ...currentState, aksaraModal: 'keep-note', noteId }, '', modalUrl);
-            }
-        }
-    }, []);
-
-    // Intercept popstate in CAPTURE phase (before Inertia's bubble-phase popstate handler)
-    // so closing modals never triggers Inertia's page.setQuietly(..., { preserveState: false }) with stale props!
-    useEffect(() => {
-        const handlePopState = (e: PopStateEvent) => {
-            if (expectingModalPopRef.current) {
-                e.stopImmediatePropagation();
-                expectingModalPopRef.current = false;
-                if (expectingModalPopTimerRef.current) {
-                    clearTimeout(expectingModalPopTimerRef.current);
-                    expectingModalPopTimerRef.current = null;
-                }
-                setTimeout(() => {
-                    syncInertiaPropsToHistory();
-                }, 0);
-                return;
-            }
-            if (noteShareOpenRef.current) {
-                e.stopImmediatePropagation();
-                setNoteShareOpen(false);
-                return;
-            }
-            if (noteCollabOpenRef.current) {
-                e.stopImmediatePropagation();
-                setNoteCollabOpen(false);
-                return;
-            }
-            if (groupShareModalStateRef.current.isOpen) {
-                e.stopImmediatePropagation();
-                setGroupShareModalState({ isOpen: false, group: null });
-                return;
-            }
-            if (groupCollabModalStateRef.current.isOpen) {
-                e.stopImmediatePropagation();
-                setGroupCollabModalState({ isOpen: false, group: null });
-                return;
-            }
-            if (folderModalStateRef.current.isOpen) {
-                e.stopImmediatePropagation();
-                setFolderModalState((prev) => ({ ...prev, isOpen: false }));
-                return;
-            }
-            if (editAppModalOpenRef.current) {
-                e.stopImmediatePropagation();
-                setEditAppModalOpen(false);
-                return;
-            }
-            if (appCollabOpenRef.current) {
-                e.stopImmediatePropagation();
-                setAppCollabOpen(false);
-                return;
-            }
-            if (appShareOpenRef.current) {
-                e.stopImmediatePropagation();
-                setAppShareOpen(false);
-                return;
-            }
-            if (clonesModalOpenRef.current) {
-                e.stopImmediatePropagation();
-                setClonesModalOpen(false);
-                return;
-            }
-            if (duplicateModalOpenRef.current) {
-                e.stopImmediatePropagation();
-                setDuplicateModalOpen(false);
-                return;
-            }
-            if (syncModalOpenRef.current) {
-                e.stopImmediatePropagation();
-                setSyncModalOpen(false);
-                return;
-            }
-            if (mobileTopicDrawerOpenRef.current) {
-                e.stopImmediatePropagation();
-                setMobileTopicDrawerOpen(false);
-                return;
-            }
-            if (keepModalNoteRef.current) {
-                e.stopImmediatePropagation();
-                const flushPromise = flushKeepModalRef.current?.();
-                keepModalNoteRef.current = null;
-                setKeepModalNote(null);
-                const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
-                window.history.replaceState({ ...window.history.state, aksaraModal: undefined }, '', baseUrl);
-                if (flushPromise) {
-                    flushPromise.finally(() => {
-                        syncInertiaPropsToHistory();
-                    });
-                } else {
-                    setTimeout(() => syncInertiaPropsToHistory(), 0);
-                }
-                return;
-            }
-        };
-
-        window.addEventListener('popstate', handlePopState, true);
-        return () => {
-            window.removeEventListener('popstate', handlePopState, true);
-        };
-    }, []);
 
     const handleOpenShareGroup = (group: NoteGroup) => {
         setGroupShareModalState({
             isOpen: true,
             group,
         });
-        pushModalState('group-share');
     };
 
     const handleOpenCollabGroup = (group: NoteGroup) => {
@@ -432,7 +269,6 @@ export default function NoteEditor({
             isOpen: true,
             group,
         });
-        pushModalState('group-collab');
     };
 
 
@@ -472,21 +308,14 @@ export default function NoteEditor({
     const handleSelectNote = (note: Note) => {
         keepModalNoteRef.current = note;
         setKeepModalNote(note);
-        if (typeof window !== 'undefined') {
-            const targetUrl = is_public_view
-                ? `${window.location.pathname}?note_id=${note.id}`
-                : `/app/${app.id}?note_id=${note.id}`;
-            pushModalState('keep-note', targetUrl);
-        }
+        replaceNoteUrl(note.id);
     };
 
     const handleCloseKeepModal = () => {
         keepModalNoteRef.current = null;
         setKeepModalNote(null);
-        if (typeof window !== 'undefined') {
-            const baseUrl = is_public_view ? window.location.pathname : `/app/${app.id}`;
-            popModalStateIfActive('keep-note', baseUrl);
-        }
+        const nextUrl = replaceNoteUrl(null) || getBaseWorkspaceUrl();
+        syncInertiaPropsToHistory(nextUrl);
     };
 
     const handleNoteCreated = (newNote: Note) => {
@@ -690,12 +519,7 @@ export default function NoteEditor({
         };
         keepModalNoteRef.current = newDraft;
         setKeepModalNote(newDraft);
-        if (typeof window !== 'undefined') {
-            const targetUrl = is_public_view
-                ? `${window.location.pathname}?draft=new`
-                : `/app/${app.id}?draft=new`;
-            pushModalState('keep-note', targetUrl);
-        }
+        replaceNoteUrl('__draft__');
     };
 
     const handleCreateNote = (groupId: string, category: 'regular' | 'task' = 'regular') => {
@@ -734,7 +558,6 @@ export default function NoteEditor({
             mode: 'create',
             group: null,
         });
-        pushModalState('folder-modal');
     };
 
     const handleOpenEditGroup = (group: NoteGroup) => {
@@ -743,7 +566,6 @@ export default function NoteEditor({
             mode: 'edit',
             group,
         });
-        pushModalState('folder-modal');
     };
 
     const handleSaveGroupModal = async (name: string, color: string) => {
@@ -883,14 +705,12 @@ export default function NoteEditor({
             isPublicView={is_public_view}
             onOpenEditApp={canManageSettings ? () => {
                 setEditAppModalOpen(true);
-                pushModalState('edit-app');
             } : undefined}
             onOpenCollab={() => {
                 if (is_group_shared_view && selected_group) {
                     handleOpenCollabGroup(selected_group);
                 } else {
                     setAppCollabOpen(true);
-                    pushModalState('app-collab');
                 }
             }}
             onOpenShare={() => {
@@ -898,20 +718,16 @@ export default function NoteEditor({
                     handleOpenShareGroup(selected_group);
                 } else {
                     setAppShareOpen(true);
-                    pushModalState('app-share');
                 }
             }}
             onOpenDuplicate={() => {
                 setDuplicateModalOpen(true);
-                pushModalState('duplicate-modal');
             }}
             onOpenSync={() => {
                 setSyncModalOpen(true);
-                pushModalState('sync-modal');
             }}
             onOpenClones={() => {
                 setClonesModalOpen(true);
-                pushModalState('clones-modal');
             }}
             onOpenShareGroup={handleOpenShareGroup}
             onOpenAddGroup={handleOpenAddGroup}
@@ -951,12 +767,7 @@ export default function NoteEditor({
                     isMinimized={isTopicSidebarMinimized}
                     setIsMinimized={(val) => handleToggleTopicSidebar(val)}
                     mobileDrawerOpen={mobileTopicDrawerOpen}
-                    setMobileDrawerOpen={(open) => {
-                        setMobileTopicDrawerOpen(open);
-                        if (!open) {
-                            popModalStateIfActive('mobile-drawer');
-                        }
-                    }}
+                    setMobileDrawerOpen={setMobileTopicDrawerOpen}
                 />
 
                 {/* PRIMARY GOOGLE KEEP-STYLE WORKSPACE (In-Place Creation, Filter & Cards Grid) */}
@@ -977,7 +788,6 @@ export default function NoteEditor({
                         onOpenNoteShare={(note) => {
                             setKeepModalNote(note);
                             setNoteShareOpen(true);
-                            pushModalState('note-share');
                         }}
                         defaultReminderDays={user?.default_reminder_days || 1}
                         onNoteCreated={handleNoteCreated}
@@ -990,62 +800,51 @@ export default function NoteEditor({
             </div>
 
             {/* Google Keep-Style In-Place Modal with True Fullscreen Toggle */}
-            {keepModalNote && (
-                <KeepNoteModal
-                    note={keepModalNote}
-                    isOpen={Boolean(keepModalNote)}
-                    onClose={handleCloseKeepModal}
-                    groups={localGroups}
-                    canEdit={can_edit}
-                    user={user}
-                    systemSettings={system_settings}
-                    topicLabel={topicLabel}
-                    onNoteUpdated={handleNoteUpdated}
-                    onNoteCreated={handleNoteCreated}
-                    onDeleteNote={handleDeleteNote}
-                    onRegisterFlush={(fn) => {
-                        flushKeepModalRef.current = fn;
-                    }}
-                    onOpenCollab={(n) => {
-                        setKeepModalNote(n);
-                        setNoteCollabOpen(true);
-                        pushModalState('note-collab');
-                    }}
-                    onOpenShare={(n) => {
-                        setKeepModalNote(n);
-                        setNoteShareOpen(true);
-                        pushModalState('note-share');
-                    }}
-                />
-            )}
+            <KeepNoteModal
+                note={keepModalNote}
+                isOpen={Boolean(keepModalNote)}
+                onClose={handleCloseKeepModal}
+                groups={localGroups}
+                canEdit={can_edit}
+                user={user}
+                systemSettings={system_settings}
+                topicLabel={topicLabel}
+                canManageTaskUpload={Boolean(is_owner || isCollaborator)}
+                isAppPublic={Boolean(localApp.is_public)}
+                onNoteUpdated={handleNoteUpdated}
+                onNoteCreated={handleNoteCreated}
+                onDeleteNote={handleDeleteNote}
+                onRegisterFlush={(fn) => {
+                    flushKeepModalRef.current = fn;
+                }}
+                onOpenCollab={(n) => {
+                    setKeepModalNote(n);
+                    setNoteCollabOpen(true);
+                }}
+                onOpenShare={(n) => {
+                    setKeepModalNote(n);
+                    setNoteShareOpen(true);
+                }}
+            />
 
             {/* App Level Edit & Settings Modal */}
             {canManageSettings && (
                 <EditAppModal
                     isOpen={editAppModalOpen}
-                    onClose={() => {
-                        setEditAppModalOpen(false);
-                        popModalStateIfActive('edit-app');
-                    }}
+                    onClose={() => setEditAppModalOpen(false)}
                     app={localApp}
                     isOwner={is_owner}
                     onUpdated={(updated) => {
                         setLocalApp(updated);
                     }}
-                    onDeleted={() => {
-                        setEditAppModalOpen(false);
-                        popModalStateIfActive('edit-app');
-                    }}
+                    onDeleted={() => setEditAppModalOpen(false)}
                 />
             )}
 
             {/* App Level Collaborators Modal */}
             <CollaboratorsModal
                 isOpen={appCollabOpen}
-                onClose={() => {
-                    setAppCollabOpen(false);
-                    popModalStateIfActive('app-collab');
-                }}
+                onClose={() => setAppCollabOpen(false)}
                 level="app"
                 targetId={app.id}
                 title={app.name}
@@ -1055,10 +854,7 @@ export default function NoteEditor({
             {/* App Level Share Modal */}
             <ShareModal
                 isOpen={appShareOpen}
-                onClose={() => {
-                    setAppShareOpen(false);
-                    popModalStateIfActive('app-share');
-                }}
+                onClose={() => setAppShareOpen(false)}
                 level="app"
                 targetId={localApp.id}
                 title={localApp.name}
@@ -1082,10 +878,7 @@ export default function NoteEditor({
             {keepModalNote && (
                 <CollaboratorsModal
                     isOpen={noteCollabOpen}
-                    onClose={() => {
-                        setNoteCollabOpen(false);
-                        popModalStateIfActive('note-collab');
-                    }}
+                    onClose={() => setNoteCollabOpen(false)}
                     level="note"
                     targetId={keepModalNote.id}
                     title={keepModalNote.title}
@@ -1097,10 +890,7 @@ export default function NoteEditor({
             {keepModalNote && (
                 <ShareModal
                     isOpen={noteShareOpen}
-                    onClose={() => {
-                        setNoteShareOpen(false);
-                        popModalStateIfActive('note-share');
-                    }}
+                    onClose={() => setNoteShareOpen(false)}
                     level="note"
                     targetId={keepModalNote.id}
                     title={keepModalNote.title}
@@ -1154,10 +944,7 @@ export default function NoteEditor({
             {groupShareModalState.group && (
                 <ShareModal
                     isOpen={groupShareModalState.isOpen}
-                    onClose={() => {
-                        setGroupShareModalState((prev) => ({ ...prev, isOpen: false }));
-                        popModalStateIfActive('group-share');
-                    }}
+                    onClose={() => setGroupShareModalState((prev) => ({ ...prev, isOpen: false }))}
                     level="group"
                     targetId={groupShareModalState.group.id}
                     title={groupShareModalState.group.name}
@@ -1208,10 +995,7 @@ export default function NoteEditor({
             {/* Folder Add / Edit Modal */}
             <FolderModal
                 isOpen={folderModalState.isOpen}
-                onClose={() => {
-                    setFolderModalState((prev) => ({ ...prev, isOpen: false }));
-                    popModalStateIfActive('folder-modal');
-                }}
+                onClose={() => setFolderModalState((prev) => ({ ...prev, isOpen: false }))}
                 mode={folderModalState.mode}
                 initialGroup={folderModalState.group}
                 onSubmit={handleSaveGroupModal}
@@ -1223,10 +1007,7 @@ export default function NoteEditor({
             {groupCollabModalState.group && (
                 <CollaboratorsModal
                     isOpen={groupCollabModalState.isOpen}
-                    onClose={() => {
-                        setGroupCollabModalState({ isOpen: false, group: null });
-                        popModalStateIfActive('group-collab');
-                    }}
+                    onClose={() => setGroupCollabModalState({ isOpen: false, group: null })}
                     level="group"
                     targetId={groupCollabModalState.group.id}
                     title={groupCollabModalState.group.name}
@@ -1237,20 +1018,14 @@ export default function NoteEditor({
             {/* Duplicate App Modal */}
             <DuplicateAppModal
                 isOpen={duplicateModalOpen}
-                onClose={() => {
-                    setDuplicateModalOpen(false);
-                    popModalStateIfActive('duplicate-modal');
-                }}
+                onClose={() => setDuplicateModalOpen(false)}
                 app={localApp}
             />
 
             {/* Sync Workspace Modal */}
             <SyncWorkspaceModal
                 isOpen={syncModalOpen}
-                onClose={() => {
-                    setSyncModalOpen(false);
-                    popModalStateIfActive('sync-modal');
-                }}
+                onClose={() => setSyncModalOpen(false)}
                 currentApp={localApp}
                 onSuccess={() => {
                     router.reload();
@@ -1261,10 +1036,7 @@ export default function NoteEditor({
             {is_owner && (
                 <ClonesModal
                     isOpen={clonesModalOpen}
-                    onClose={() => {
-                        setClonesModalOpen(false);
-                        popModalStateIfActive('clones-modal');
-                    }}
+                    onClose={() => setClonesModalOpen(false)}
                     app={localApp}
                 />
             )}

@@ -15,6 +15,7 @@ import AppCard from './components/AppCard';
 import StandaloneGroupsSection from './components/StandaloneGroupsSection';
 import StandaloneNotesSection from './components/StandaloneNotesSection';
 import SavedLinksSection from './components/SavedLinksSection';
+import { PwaFloatingInstallCard } from '@/Components/UI/PwaInstallPrompt';
 
 export default function WorkspaceIndex({
     apps,
@@ -141,13 +142,13 @@ export default function WorkspaceIndex({
     };
 
     const themeColors: Record<string, string> = {
-        yellow: 'bg-[#FFDC58]',
-        purple: 'bg-[#A388EE]',
-        mint: 'bg-[#7FBC8C]',
-        coral: 'bg-[#FF6B6B]',
-        sky: 'bg-[#69D2E7]',
-        pink: 'bg-[#FF8FAB]',
-        orange: 'bg-[#FFA94D]',
+        yellow: 'bg-[#FFEB99]',
+        purple: 'bg-[#E2D4FF]',
+        mint: 'bg-[#C5F0D5]',
+        coral: 'bg-[#FFD4D4]',
+        sky: 'bg-[#C4ECFC]',
+        pink: 'bg-[#FFD4E4]',
+        orange: 'bg-[#FFE0BD]',
     };
 
     // Resolve app items (paginated or legacy fallback)
@@ -156,84 +157,86 @@ export default function WorkspaceIndex({
 
     return (
         <MemberLayout title="Ruang Kerja Aksara">
+            <PwaFloatingInstallCard />
+
             {/* Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b-2 border-black">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-neutral-900/15">
                 <div>
-                    <h1 className="text-3xl sm:text-4xl font-black font-heading uppercase text-black">
+                    <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-neutral-900">
                         Ruang Kerja Catatanku
                     </h1>
-                    <p className="text-sm text-neutral-600 font-medium">
+                    <p className="text-sm text-neutral-600 font-medium mt-0.5">
                         Kelola ruang kerja, mata kuliah, proyek, dan catatan kolaboratif Anda.
                     </p>
                 </div>
 
                 <NeoButton variant="yellow" size="md" onClick={() => setCreateModalOpen(true)}>
-                    <Plus className="w-5 h-5 mr-1" />
+                    <Plus className="w-4 h-4" />
                     Tambah Aplikasi
                 </NeoButton>
             </div>
 
             {/* SEARCH & FILTER BAR */}
-            <div className="mb-8 p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="mb-8 p-3.5 sm:p-4 bg-white rounded-2xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
                 {/* Filter Tabs */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <button
                         type="button"
                         onClick={() => handleFilterChange('all')}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-heading font-black uppercase border-2 border-black transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold border-[1.5px] transition-all cursor-pointer ${
                             activeType === 'all'
-                                ? 'bg-[#FFDC58] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white hover:bg-neutral-100 text-neutral-700'
+                                ? 'bg-[#FFE066] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-neutral-900'
+                                : 'bg-white border-neutral-900/20 hover:border-neutral-900 text-neutral-700'
                         }`}
                     >
-                        <FolderKanban className="w-3.5 h-3.5 text-black" />
+                        <FolderKanban className="w-3.5 h-3.5" />
                         <span>Semua ({counts?.all ?? totalAppsCount})</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => handleFilterChange('my_apps')}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-heading font-black uppercase border-2 border-black transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold border-[1.5px] transition-all cursor-pointer ${
                             activeType === 'my_apps'
-                                ? 'bg-[#FFDC58] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white hover:bg-neutral-100 text-neutral-700'
+                                ? 'bg-[#FFE066] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-neutral-900'
+                                : 'bg-white border-neutral-900/20 hover:border-neutral-900 text-neutral-700'
                         }`}
                     >
-                        <Sparkles className="w-3.5 h-3.5 text-black" />
+                        <Sparkles className="w-3.5 h-3.5" />
                         <span>Milik Saya ({counts?.my_apps ?? 0})</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => handleFilterChange('shared')}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-heading font-black uppercase border-2 border-black transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold border-[1.5px] transition-all cursor-pointer ${
                             activeType === 'shared'
-                                ? 'bg-[#FFDC58] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white hover:bg-neutral-100 text-neutral-700'
+                                ? 'bg-[#FFE066] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-neutral-900'
+                                : 'bg-white border-neutral-900/20 hover:border-neutral-900 text-neutral-700'
                         }`}
                     >
-                        <Users className="w-3.5 h-3.5 text-black" />
+                        <Users className="w-3.5 h-3.5" />
                         <span>Dibagikan ({counts?.shared ?? 0})</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => handleFilterChange('saved')}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-heading font-black uppercase border-2 border-black transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold border-[1.5px] transition-all cursor-pointer ${
                             activeType === 'saved'
-                                ? 'bg-[#7FBC8C] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-x-0.5 -translate-y-0.5 text-black'
-                                : 'bg-white hover:bg-neutral-100 text-neutral-700'
+                                ? 'bg-[#BDEFD0] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-neutral-900'
+                                : 'bg-white border-neutral-900/20 hover:border-neutral-900 text-neutral-700'
                         }`}
                     >
-                        <Bookmark className="w-3.5 h-3.5 text-black" />
+                        <Bookmark className="w-3.5 h-3.5" />
                         <span>Disimpan ({counts?.saved ?? 0})</span>
                     </button>
                 </div>
 
-                {/* Search Input with Neo Styling */}
+                {/* Search Input with Soft Neo Styling */}
                 <div className="relative flex-1 max-w-md">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Search className="w-4 h-4 text-black" />
+                        <Search className="w-4 h-4 text-neutral-500" />
                     </div>
                     <input
                         type="text"
@@ -241,13 +244,13 @@ export default function WorkspaceIndex({
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Cari ruang kerja atau deskripsi..."
-                        className="w-full pl-9 pr-9 py-2 text-xs sm:text-sm font-bold bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] focus:outline-none focus:ring-2 focus:ring-[#FFDC58] focus:border-black placeholder:text-neutral-400 font-sans"
+                        className="w-full pl-9 pr-9 py-2 text-xs sm:text-sm font-medium bg-[#FAF8F4] rounded-lg border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] focus:outline-none focus:bg-white focus:shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] placeholder:text-neutral-400 font-sans transition-all"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={handleClearSearch}
-                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-600 hover:text-black transition-colors"
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
                             title="Hapus pencarian"
                         >
                             <X className="w-4 h-4" />
@@ -260,7 +263,7 @@ export default function WorkspaceIndex({
             <section className="mb-10">
                 <div className="flex items-center justify-between gap-2 mb-4">
                     <div className="flex items-center gap-2">
-                        <h2 className="text-xl font-black font-heading uppercase text-black">
+                        <h2 className="text-lg sm:text-xl font-bold font-heading tracking-tight text-neutral-900">
                             {activeType === 'all' && `Semua Ruang Kerja (${apps?.total ?? appsList.length})`}
                             {activeType === 'my_apps' && `Aplikasi Milik Saya (${apps?.total ?? appsList.length})`}
                             {activeType === 'shared' && `Aplikasi Kolaborasi (${apps?.total ?? appsList.length})`}
@@ -269,16 +272,16 @@ export default function WorkspaceIndex({
                     </div>
 
                     {filters?.search && (
-                        <span className="text-xs font-bold text-neutral-600">
+                        <span className="text-xs font-medium text-neutral-600">
                             Pencarian: &ldquo;{filters.search}&rdquo;
                         </span>
                     )}
                 </div>
 
                 {appsList.length === 0 ? (
-                    <div className="p-8 border-2 border-black bg-white text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                        <BookOpen className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
-                        <h3 className="font-heading font-black text-lg text-neutral-800 mb-1">
+                    <div className="p-8 rounded-2xl border-[1.5px] border-neutral-900 bg-white text-center shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]">
+                        <BookOpen className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
+                        <h3 className="font-heading font-bold text-lg text-neutral-900 mb-1">
                             {filters?.search
                                 ? 'Tidak Ada Ruang Kerja Ditemukan'
                                 : activeType === 'saved'
@@ -300,7 +303,7 @@ export default function WorkspaceIndex({
                         </p>
 
                         {filters?.search ? (
-                            <NeoButton variant="default" size="sm" onClick={handleClearSearch}>
+                            <NeoButton variant="white" size="sm" onClick={handleClearSearch}>
                                 <X className="w-4 h-4 mr-1" />
                                 Bersihkan Pencarian
                             </NeoButton>
@@ -312,26 +315,31 @@ export default function WorkspaceIndex({
                         ) : null}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {appsList.map((app) => (
-                            <AppCard
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                        {appsList.map((app, idx) => (
+                            <div
                                 key={app.id}
-                                app={app}
-                                themeBg={themeColors[app.color_theme] || themeColors.yellow}
-                                onEdit={(targetApp) => setEditingApp(targetApp)}
-                                onDuplicate={(targetApp) => setDuplicatingApp(targetApp)}
-                                onSync={(targetApp) => setSyncingApp(targetApp)}
-                                onViewClones={(targetApp) => setClonesApp(targetApp)}
-                                onDelete={handleDeleteApp}
-                            />
+                                className="h-full aksara-card-enter"
+                                style={{ animationDelay: `${Math.min(idx * 35, 240)}ms` }}
+                            >
+                                <AppCard
+                                    app={app}
+                                    themeBg={themeColors[app.color_theme] || themeColors.yellow}
+                                    onEdit={(targetApp) => setEditingApp(targetApp)}
+                                    onDuplicate={(targetApp) => setDuplicatingApp(targetApp)}
+                                    onSync={(targetApp) => setSyncingApp(targetApp)}
+                                    onViewClones={(targetApp) => setClonesApp(targetApp)}
+                                    onDelete={handleDeleteApp}
+                                />
+                            </div>
                         ))}
                     </div>
                 )}
 
                 {/* PAGINATION (STANDARD NUMBERED GET LINKS) */}
                 {apps && apps.last_page > 1 && (
-                    <div className="mt-8 p-4 border-2 border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <span className="text-xs font-bold text-neutral-600 font-mono">
+                    <div className="mt-8 p-4 rounded-2xl border-[1.5px] border-neutral-900 bg-white shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <span className="text-xs font-medium text-neutral-600 font-mono">
                             Menampilkan {apps.from || 0} - {apps.to || 0} dari total {apps.total} ruang kerja
                         </span>
                         <div className="flex items-center flex-wrap gap-1.5 justify-center">
@@ -347,7 +355,7 @@ export default function WorkspaceIndex({
                                     return (
                                         <span
                                             key={i}
-                                            className="px-3 py-1.5 text-xs font-heading font-bold border-2 border-neutral-300 bg-neutral-100 text-neutral-400 opacity-60 cursor-not-allowed select-none"
+                                            className="px-3 py-1.5 rounded-lg text-xs font-heading font-semibold border border-neutral-200 bg-neutral-100 text-neutral-400 cursor-not-allowed select-none"
                                             dangerouslySetInnerHTML={{ __html: labelText }}
                                         />
                                     );
@@ -360,10 +368,10 @@ export default function WorkspaceIndex({
                                         preserveScroll
                                         prefetch="hover"
                                         cacheFor="1m"
-                                        className={`px-3 py-1.5 text-xs font-heading font-bold border-2 border-black transition-all ${
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-heading font-bold border-[1.5px] border-neutral-900 transition-all ${
                                             link.active
-                                                ? 'bg-[#FFDC58] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                                                : 'bg-white hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5'
+                                                ? 'bg-[#FFE066] shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]'
+                                                : 'bg-white hover:bg-neutral-50'
                                         }`}
                                         dangerouslySetInnerHTML={{ __html: labelText }}
                                     />

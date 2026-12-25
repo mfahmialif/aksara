@@ -8,13 +8,13 @@ import { Settings, UserCheck, Check, Mail, AlertTriangle, XCircle, Send, Clock, 
 import { getCsrfToken } from '@/utils/csrf';
 
 const COLOR_THEMES = [
-    { value: 'yellow', label: 'Vibrant Yellow (Standar)', hex: '#FFDC58', bgClass: 'bg-[#FFDC58]', emoji: '🟡' },
-    { value: 'purple', label: 'Neo Purple', hex: '#A388EE', bgClass: 'bg-[#A388EE]', emoji: '🟣' },
-    { value: 'mint', label: 'Mint Fresh', hex: '#7FBC8C', bgClass: 'bg-[#7FBC8C]', emoji: '🟢' },
-    { value: 'coral', label: 'Coral Rose', hex: '#FF6B6B', bgClass: 'bg-[#FF6B6B]', emoji: '🔴' },
-    { value: 'sky', label: 'Sky Blue', hex: '#69D2E7', bgClass: 'bg-[#69D2E7]', emoji: '🔵' },
-    { value: 'pink', label: 'Pastel Pink', hex: '#FF8FAB', bgClass: 'bg-[#FF8FAB]', emoji: '🌸' },
-    { value: 'orange', label: 'Warm Orange', hex: '#FFA94D', bgClass: 'bg-[#FFA94D]', emoji: '🟠' },
+    { value: 'yellow', label: 'Butter Sun (Standar)', hex: '#FFEB99', bgClass: 'bg-[#FFEB99]', emoji: '🟡' },
+    { value: 'purple', label: 'Soft Lavender', hex: '#E2D4FF', bgClass: 'bg-[#E2D4FF]', emoji: '🟣' },
+    { value: 'mint', label: 'Sage Mint', hex: '#C5F0D5', bgClass: 'bg-[#C5F0D5]', emoji: '🟢' },
+    { value: 'coral', label: 'Blush Coral', hex: '#FFD4D4', bgClass: 'bg-[#FFD4D4]', emoji: '🔴' },
+    { value: 'sky', label: 'Powder Sky', hex: '#C4ECFC', bgClass: 'bg-[#C4ECFC]', emoji: '🔵' },
+    { value: 'pink', label: 'Rose Milk', hex: '#FFD4E4', bgClass: 'bg-[#FFD4E4]', emoji: '🌸' },
+    { value: 'orange', label: 'Warm Apricot', hex: '#FFE0BD', bgClass: 'bg-[#FFE0BD]', emoji: '🟠' },
 ];
 
 interface EditAppModalProps {

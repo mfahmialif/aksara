@@ -141,6 +141,7 @@ export interface Note {
     is_public: boolean;
     public_token: string;
     public_permission?: 'read' | 'edit';
+    allow_public_upload?: boolean;
     is_pinned?: boolean;
     sort_order?: number;
     created_at: string;
@@ -233,6 +234,7 @@ export interface PageProps<T = Record<string, unknown>> {
         admin: AdminUser | null;
     };
     flash: {
+        id?: string | null;
         success?: string | null;
         error?: string | null;
         info?: string | null;

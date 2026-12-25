@@ -399,7 +399,7 @@ export default function KeepNoteCreator({
                 </div>
             ) : (
                 /* 2. EXPANDED IN-PLACE GOOGLE KEEP-STYLE FORM */
-                <div className="w-full bg-white border-[3px] border-black p-5 sm:p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] space-y-4">
+                <div className="w-full bg-white rounded-2xl border-[1.5px] border-neutral-900 p-5 sm:p-6 shadow-[4px_4px_0px_0px_rgba(23,23,23,1)] space-y-4 aksara-panel-enter">
                     {/* Top Controls: Folder Picker & Deadline Toggle */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-black">
                         {/* Topic Picker */}
@@ -508,7 +508,7 @@ export default function KeepNoteCreator({
 
                     {/* 3. Deadline Settings (if Deadline Activated) */}
                     {category === 'task' && (
-                        <div className="p-3 bg-[#F4F0EA] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-150">
+                        <div className="p-3 rounded-xl bg-[#FAF8F4] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] grid grid-cols-1 sm:grid-cols-2 gap-3 aksara-panel-enter">
                             <div>
                                 <label className="block text-[11px] font-bold uppercase mb-1">
                                     Tanggal & Jam Batas Waktu (Deadline)

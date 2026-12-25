@@ -105,10 +105,10 @@ export default function RichTextEditor({
     };
 
     return (
-        <div className={`w-full border-2 border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] ${className}`}>
+        <div className={`w-full rounded-xl border-[1.5px] border-neutral-900 bg-white overflow-hidden shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] ${className}`}>
             {/* Toolbar */}
             {editable && (
-                <div className="flex flex-wrap items-center gap-1 p-2 bg-[#F4F0EA] border-b-2 border-black select-none">
+                <div className="flex flex-wrap items-center gap-1 p-2 bg-[#FAF8F4] border-b border-neutral-200 select-none">
                     <button
                         type="button"
                         onClick={() => execCmd('bold')}
@@ -279,10 +279,10 @@ export default function RichTextEditor({
                     [&>p]:mb-3
                     [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-3
                     [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-3
-                    [&>blockquote]:border-l-4 [&>blockquote]:border-black [&>blockquote]:bg-[#FFFDF8] [&>blockquote]:p-3 [&>blockquote]:italic [&>blockquote]:mb-3
-                    [&>pre]:bg-neutral-900 [&>pre]:text-neutral-100 [&>pre]:p-3 [&>pre]:border-2 [&>pre]:border-black [&>pre]:overflow-x-auto [&>pre]:mb-3
+                    [&>blockquote]:border-l-4 [&>blockquote]:border-neutral-900 [&>blockquote]:bg-[#FAF8F4] [&>blockquote]:p-3 [&>blockquote]:rounded-r-lg [&>blockquote]:italic [&>blockquote]:mb-3
+                    [&>pre]:bg-neutral-900 [&>pre]:text-neutral-100 [&>pre]:p-3 [&>pre]:rounded-lg [&>pre]:overflow-x-auto [&>pre]:mb-3
                     [&>a]:text-blue-700 [&>a]:underline [&>a]:font-bold
-                    ${!editable ? 'bg-[#FFFDF8]' : ''}
+                    ${!editable ? 'bg-[#FAF8F4]' : ''}
                     ${editorClassName}
                 `}
             />

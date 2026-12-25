@@ -3,7 +3,8 @@ import { Head, usePage } from '@inertiajs/react';
 import DebouncedPrefetchLink from '@/Components/DebouncedPrefetchLink';
 import NeoCard from '@/Components/UI/NeoCard';
 import NeoButton from '@/Components/UI/NeoButton';
-import { ArrowLeft, Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { PwaInstallButton } from '@/Components/UI/PwaInstallPrompt';
+import { ArrowLeft, Info, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { PageProps } from '@/types';
 
 export default function Login() {
@@ -14,33 +15,33 @@ export default function Login() {
     const flashInfo = flash?.info;
 
     return (
-        <div className="min-h-screen bg-[#FFFDF8] flex flex-col justify-center items-center p-4 font-sans relative overflow-hidden select-none">
+        <div className="min-h-screen bg-[#FAF8F4] flex flex-col justify-center items-center p-4 font-sans relative overflow-hidden select-none">
             <Head title="Masuk ke Aksara" />
 
             {/* Decorative background shapes */}
-            <div className="absolute top-12 -left-12 w-44 h-44 bg-[#FFDC58] border-3 border-black rotate-12 hidden md:block -z-0 opacity-70 pointer-events-none" />
-            <div className="absolute bottom-12 -right-12 w-48 h-48 bg-[#A388EE] border-3 border-black -rotate-12 hidden md:block -z-0 opacity-70 pointer-events-none" />
+            <div className="absolute top-12 -left-12 w-44 h-44 rounded-3xl bg-[#FFE066] border-[1.5px] border-neutral-900 shadow-[4px_4px_0px_0px_rgba(23,23,23,1)] rotate-12 hidden md:block -z-0 opacity-70 pointer-events-none" />
+            <div className="absolute bottom-12 -right-12 w-48 h-48 rounded-3xl bg-[#D7CCFA] border-[1.5px] border-neutral-900 shadow-[4px_4px_0px_0px_rgba(23,23,23,1)] -rotate-12 hidden md:block -z-0 opacity-70 pointer-events-none" />
 
             <div className="w-full max-w-lg relative z-10">
                 {/* Back Link */}
                 <div className="mb-4">
                     <DebouncedPrefetchLink
                         href="/"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold font-heading uppercase tracking-wider text-black bg-white hover:bg-[#FFDC58] px-3 py-1.5 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold font-heading text-neutral-900 bg-white hover:bg-[#FFE066] px-3 py-1.5 rounded-xl border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Kembali ke Beranda
                     </DebouncedPrefetchLink>
                 </div>
 
-                <NeoCard color="bg-white" shadowSize="lg" className="p-6 sm:p-8 border-3 border-black">
+                <NeoCard color="bg-white" shadowSize="lg" className="p-6 sm:p-8">
                     {/* Header Logo & Brand */}
                     <div className="text-center mb-6">
-                        <div className="w-16 h-16 bg-black border-3 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center mx-auto mb-3 p-1.5 overflow-hidden">
+                        <div className="w-16 h-16 rounded-2xl bg-neutral-900 border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] flex items-center justify-center mx-auto mb-3 p-1.5 overflow-hidden">
                             <img src="/logo.png" alt="Aksara" className="w-full h-full object-contain" />
                         </div>
 
-                        <h1 className="text-2xl sm:text-3xl font-black font-heading uppercase tracking-tight text-black">
+                        <h1 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-neutral-900">
                             Masuk ke Aksara
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-600 font-medium mt-1">
@@ -50,15 +51,15 @@ export default function Login() {
 
                     {/* Alert Notifications */}
                     {flashError && (
-                        <div className="mb-5 p-3.5 bg-[#FFE8E8] border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-left flex items-start gap-3">
-                            <div className="w-7 h-7 bg-rose-500 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center shrink-0 mt-0.5">
-                                <AlertTriangle className="w-4 h-4 text-white" />
+                        <div className="mb-5 p-3.5 rounded-xl bg-[#FFEAEA] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-left flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-lg bg-[#FF7E7E] border border-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+                                <AlertTriangle className="w-4 h-4 text-neutral-900" />
                             </div>
                             <div className="flex-1">
-                                <h4 className="font-heading font-black text-xs uppercase text-black">
+                                <h4 className="font-heading font-bold text-xs text-neutral-900">
                                     Terjadi Kesalahan
                                 </h4>
-                                <p className="text-xs font-bold text-neutral-800 mt-0.5 leading-snug">
+                                <p className="text-xs font-medium text-neutral-800 mt-0.5 leading-snug">
                                     {flashError}
                                 </p>
                             </div>
@@ -66,31 +67,31 @@ export default function Login() {
                     )}
 
                     {flashSuccess && (
-                        <div className="mb-5 p-3.5 bg-[#E8F8EE] border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] text-left flex items-start gap-3">
-                            <div className="w-7 h-7 bg-emerald-500 border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center shrink-0 mt-0.5">
-                                <CheckCircle2 className="w-4 h-4 text-white" />
+                        <div className="mb-5 p-3.5 rounded-xl bg-[#E9F9EE] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-left flex items-start gap-3">
+                            <div className="w-7 h-7 rounded-lg bg-[#8CE0A4] border border-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+                                <CheckCircle2 className="w-4 h-4 text-neutral-900" />
                             </div>
                             <div className="flex-1">
-                                <h4 className="font-heading font-black text-xs uppercase text-black">
+                                <h4 className="font-heading font-bold text-xs text-neutral-900">
                                     Berhasil
                                 </h4>
-                                <p className="text-xs font-bold text-neutral-800 mt-0.5 leading-snug">
+                                <p className="text-xs font-medium text-neutral-800 mt-0.5 leading-snug">
                                     {flashSuccess}
                                 </p>
                             </div>
                         </div>
                     )}
 
-                    {/* High-Priority Info Banner (Especially when arriving from public link) */}
-                    <div className="mb-6 p-4 bg-[#E8F0FE] border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-left flex items-start gap-3.5">
-                        <div className="w-8 h-8 bg-sky-500 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center shrink-0 mt-0.5">
-                            <Info className="w-4 h-4 text-white" />
+                    {/* High-Priority Info Banner */}
+                    <div className="mb-6 p-4 rounded-xl bg-[#E8F4FE] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] text-left flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#7CE0F4] border border-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+                            <Info className="w-4 h-4 text-neutral-900" />
                         </div>
                         <div className="flex-1">
-                            <h4 className="font-heading font-black text-xs sm:text-sm uppercase text-black">
+                            <h4 className="font-heading font-bold text-xs sm:text-sm text-neutral-900">
                                 Akses Masuk Diperlukan
                             </h4>
-                            <p className="text-xs sm:text-sm font-bold text-neutral-800 mt-1 leading-snug">
+                            <p className="text-xs sm:text-sm font-medium text-neutral-700 mt-1 leading-snug">
                                 {flashInfo ||
                                     'Anda harus masuk terlebih dahulu untuk mengakses halaman yang dibagikan. Silakan klik tombol di bawah untuk masuk dengan Google.'}
                             </p>
@@ -128,14 +129,22 @@ export default function Login() {
                                 </span>
                             </NeoButton>
                         </a>
-                        <p className="text-center text-[11px] text-neutral-500 font-bold uppercase tracking-wider">
-                            Setelah berhasil masuk, Anda akan langsung dialihkan ke halaman yang dituju.
+                        <p className="text-center text-[11px] text-neutral-500 font-bold uppercase tracking-wider flex items-center justify-center gap-1.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                            Sesi tersimpan aman &bull; langsung masuk ke Ruang Kerja
                         </p>
+
+                        <PwaInstallButton
+                            variant="mint"
+                            size="md"
+                            label="Install Aplikasi"
+                            className="w-full justify-center"
+                        />
                     </div>
                 </NeoCard>
 
-                <p className="text-center text-xs font-bold text-neutral-600 mt-6 font-mono">
-                    Aksara &copy; {new Date().getFullYear()} &bull; Neobrutalism Note Workspace
+                <p className="text-center text-xs font-medium text-neutral-500 mt-6 font-mono">
+                    Aksara &copy; {new Date().getFullYear()} &bull; Soft Neo-Brutalism Workspace
                 </p>
             </div>
         </div>

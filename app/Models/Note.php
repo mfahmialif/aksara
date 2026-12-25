@@ -29,6 +29,7 @@ class Note extends Model
         'is_public',
         'public_token',
         'public_permission',
+        'allow_public_upload',
     ];
 
     protected $casts = [
@@ -38,6 +39,7 @@ class Note extends Model
         'is_pinned' => 'boolean',
         'sort_order' => 'integer',
         'is_public' => 'boolean',
+        'allow_public_upload' => 'boolean',
     ];
 
     protected static function booted()
@@ -124,6 +126,51 @@ class Note extends Model
 
         // Check direct note level collaboration
         return $this->isCollaborator($user);
+    }
+
+    public function isOwnerOrCollaborator(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $group = $this->group;
+        $app = $group?->app;
+
+        if ($app && $app->isOwnerOrCollaborator($user)) {
+            return true;
+        }
+
+        if ($group && $group->isCollaborator($user)) {
+            return true;
+        }
+
+        return $this->isCollaborator($user);
+    }
+
+    public function isPubliclyAccessible(): bool
+    {
+        if ($this->is_public) {
+            return true;
+        }
+
+        $group = $this->group;
+        if ($group && $group->is_public) {
+            return true;
+        }
+
+        $app = $group?->app;
+
+        return (bool) ($app && $app->is_public);
+    }
+
+    public function canUserUploadAttachments(?User $user): bool
+    {
+        if ($this->canUserEdit($user)) {
+            return true;
+        }
+
+        return (bool) $this->allow_public_upload && $this->isPubliclyAccessible();
     }
 
     public function isCollaborator(?User $user): bool

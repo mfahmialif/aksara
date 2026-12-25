@@ -40,6 +40,10 @@ class AuthController extends Controller
      */
     public function redirectToGoogle()
     {
+        if (Auth::guard('web')->check()) {
+            return redirect()->intended(route('apps.index'));
+        }
+
         // Check if Google credentials are configured in .env
         $clientId = config('services.google.client_id');
         $clientSecret = config('services.google.client_secret');
@@ -54,7 +58,7 @@ class AuthController extends Controller
     /**
      * Handle callback from Google OAuth.
      */
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -85,6 +89,7 @@ class AuthController extends Controller
             }
 
             Auth::login($user, true);
+            $request->session()->regenerate();
 
             ActivityLogger::log('LOGIN', "Pengguna {$user->name} ({$user->email}) berhasil masuk ke sistem via Google OAuth", $user);
 

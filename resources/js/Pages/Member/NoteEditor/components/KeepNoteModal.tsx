@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChecklistItem, Note, NoteGroup, SystemSettings, User } from '@/types';
 import NeoButton from '@/Components/UI/NeoButton';
 import { NeoBadge } from '@/Components/UI/NeoInput';
@@ -12,7 +13,7 @@ import {
     FileText, CheckSquare, PenTool, Paperclip, Clock,
     Folder, Maximize2, Minimize2, Pin, Copy, FolderInput, RefreshCw
 } from 'lucide-react';
-import { lockBodyScroll, unlockBodyScroll } from '@/utils/modalScrollLock';
+import { isTopmostOverlay, lockBodyScroll, unlockBodyScroll } from '@/utils/modalScrollLock';
 import { getCsrfHeaders } from '@/utils/csrf';
 
 interface KeepNoteModalProps {
@@ -24,11 +25,13 @@ interface KeepNoteModalProps {
     user: User | null;
     systemSettings?: SystemSettings;
     topicLabel?: string;
+    canManageTaskUpload?: boolean;
+    isAppPublic?: boolean;
     onNoteUpdated: (note: Note) => void;
     onNoteCreated?: (note: Note) => void;
     onDeleteNote: (noteId: string) => void;
-    onOpenCollab: (note: Note) => void;
-    onOpenShare: (note: Note) => void;
+    onOpenCollab?: (note: Note) => void;
+    onOpenShare?: (note: Note) => void;
     onRegisterFlush?: (flushFn: (() => Promise<void>) | null) => void;
 }
 
@@ -49,6 +52,8 @@ export default function KeepNoteModal({
     user,
     systemSettings,
     topicLabel,
+    canManageTaskUpload = false,
+    isAppPublic = false,
     onNoteUpdated,
     onNoteCreated,
     onDeleteNote,
@@ -64,6 +69,7 @@ export default function KeepNoteModal({
     const [title, setTitle] = useState(note?.title || '');
     const [category, setCategory] = useState<'regular' | 'task'>(note?.category || 'regular');
     const [isPinned, setIsPinned] = useState(note?.is_pinned || false);
+    const [allowPublicUpload, setAllowPublicUpload] = useState(Boolean(note?.allow_public_upload));
     const [deadline, setDeadline] = useState(formatDatetimeLocal(note?.deadline_at));
     const [reminderDays, setReminderDays] = useState(
         note?.reminder_days_before ?? (user?.default_reminder_days || 1)
@@ -81,7 +87,16 @@ export default function KeepNoteModal({
     const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
     const [isRequestInFlight, setIsRequestInFlight] = useState(false);
     const [autoFocusTitleOnNew, setAutoFocusTitleOnNew] = useState(false);
+    const [shouldRender, setShouldRender] = useState(isOpen);
     const [isClosing, setIsClosing] = useState(false);
+    const shouldRenderRef = useRef(isOpen);
+    const isClosingRef = useRef(false);
+    const hasCompletedCloseAnimRef = useRef(false);
+    const externalCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => { shouldRenderRef.current = shouldRender; }, [shouldRender]);
+    useEffect(() => { isClosingRef.current = isClosing; }, [isClosing]);
 
     const titleInputRef = useRef<HTMLInputElement>(null);
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -100,11 +115,16 @@ export default function KeepNoteModal({
             if (autoSaveTimerRef.current) {
                 clearTimeout(autoSaveTimerRef.current);
             }
+            if (externalCloseTimerRef.current) {
+                clearTimeout(externalCloseTimerRef.current);
+            }
         };
     }, []);
 
     // Folder Switcher State
     const [isFolderPickerOpen, setIsFolderPickerOpen] = useState(false);
+    const isFolderPickerOpenRef = useRef(false);
+    useEffect(() => { isFolderPickerOpenRef.current = isFolderPickerOpen; }, [isFolderPickerOpen]);
     const folderPickerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -114,16 +134,9 @@ export default function KeepNoteModal({
                 setIsFolderPickerOpen(false);
             }
         };
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setIsFolderPickerOpen(false);
-            }
-        };
         document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isFolderPickerOpen]);
 
@@ -166,15 +179,44 @@ export default function KeepNoteModal({
     // Parse note content ONLY when modal opens or switches to a different note.
     // Never reset local typing state when a brand-new draft receives its server-assigned UUID.
     useEffect(() => {
-        if (!isOpen) {
-            initializedKeyRef.current = null;
-            createdNoteIdRef.current = null;
-            setAutoFocusTitleOnNew(false);
-            setIsClosing(false);
+        if (externalCloseTimerRef.current) {
+            clearTimeout(externalCloseTimerRef.current);
+            externalCloseTimerRef.current = null;
+        }
+
+        if (!isOpen || !note) {
+            if (hasCompletedCloseAnimRef.current || !shouldRenderRef.current) {
+                initializedKeyRef.current = null;
+                createdNoteIdRef.current = null;
+                shouldRenderRef.current = false;
+                isClosingRef.current = false;
+                setAutoFocusTitleOnNew(false);
+                setIsClosing(false);
+                setShouldRender(false);
+                hasCompletedCloseAnimRef.current = false;
+            } else {
+                setIsFolderPickerOpen(false);
+                isClosingRef.current = true;
+                setIsClosing(true);
+                externalCloseTimerRef.current = setTimeout(() => {
+                    initializedKeyRef.current = null;
+                    createdNoteIdRef.current = null;
+                    shouldRenderRef.current = false;
+                    isClosingRef.current = false;
+                    setAutoFocusTitleOnNew(false);
+                    setIsClosing(false);
+                    setShouldRender(false);
+                    externalCloseTimerRef.current = null;
+                }, 195);
+            }
             return;
         }
+
+        hasCompletedCloseAnimRef.current = false;
+        shouldRenderRef.current = true;
+        isClosingRef.current = false;
+        setShouldRender(true);
         setIsClosing(false);
-        if (!note) return;
 
         const incomingKey = note.id && note.id !== '0' ? note.id : '__new__';
 
@@ -237,6 +279,7 @@ export default function KeepNoteModal({
         setTitle(nextTitle);
         setCategory(nextCategory);
         setIsPinned(nextIsPinned);
+        setAllowPublicUpload(Boolean(note.allow_public_upload));
         setDeadline(nextDeadline);
         setReminderDays(nextReminderDays);
         setDrawingData(nextDrawingData);
@@ -516,15 +559,17 @@ export default function KeepNoteModal({
         };
     }, [isOpen, onRegisterFlush]);
 
-    // Close handler with smooth exit animation (keep isClosing=true until parent unmounts modal)
+    // Close handler with smooth exit animation (195ms >= 180ms CSS animation)
     const handleCloseModal = async () => {
-        if (isClosing) return;
+        if (isClosingRef.current) return;
         setIsFolderPickerOpen(false);
+        isClosingRef.current = true;
         setIsClosing(true);
         await Promise.all([
             flushSave(),
-            new Promise((resolve) => setTimeout(resolve, 160)),
+            new Promise((resolve) => setTimeout(resolve, 195)),
         ]);
+        hasCompletedCloseAnimRef.current = true;
         onClose();
     };
 
@@ -533,16 +578,31 @@ export default function KeepNoteModal({
         handleCloseModalRef.current = handleCloseModal;
     });
 
-    // Close on Escape & Lock body scroll & popstate auto-save
+    // Lock body scroll while modal (including exit animation) is rendered
+    useEffect(() => {
+        if (!shouldRender) return;
+        lockBodyScroll();
+        return () => {
+            unlockBodyScroll();
+        };
+    }, [shouldRender]);
+
+    // Close on Escape (only if topmost overlay) & popstate auto-save
     useEffect(() => {
         if (!isOpen) return;
 
-        lockBodyScroll();
-
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                handleCloseModalRef.current();
+            if (e.key !== 'Escape') return;
+            if (!isTopmostOverlay(overlayRef.current)) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (isFolderPickerOpenRef.current) {
+                setIsFolderPickerOpen(false);
+                return;
             }
+            handleCloseModalRef.current();
         };
         window.addEventListener('keydown', handleKeyDown);
 
@@ -552,7 +612,6 @@ export default function KeepNoteModal({
         window.addEventListener('popstate', handlePopState);
 
         return () => {
-            unlockBodyScroll();
             window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('popstate', handlePopState);
         };
@@ -609,7 +668,7 @@ export default function KeepNoteModal({
         }, 2000);
     };
 
-    if (!isOpen || !note || !activeNote) return null;
+    if (!shouldRender || !activeNote) return null;
 
     // Group and topic label lookup
     const matchedGroup = groups.find((g) => String(g.id) === String(activeNote.note_group_id)) || activeNote.group;
@@ -756,14 +815,63 @@ export default function KeepNoteModal({
         }
     };
 
-    return (
+    const currentGroup = groups.find((g) => String(g.id) === String(activeNote?.note_group_id));
+    const isNotePubliclyShared = Boolean(
+        activeNote?.is_public || currentGroup?.is_public || isAppPublic
+    );
+    const canUploadAttachments = canEdit || (Boolean(allowPublicUpload) && isNotePubliclyShared);
+
+    const handleTogglePublicUpload = async (nextValue: boolean) => {
+        if (!activeNote || !activeNote.id || activeNote.id === '0' || !canManageTaskUpload) return;
+
+        const prevValue = allowPublicUpload;
+        setAllowPublicUpload(nextValue);
+
+        try {
+            const res = await fetch(`/notes/${activeNote.id}`, {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
+                },
+                body: JSON.stringify({
+                    allow_public_upload: nextValue,
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data.note) {
+                    const merged = { ...(activeNoteRef.current || activeNote), ...data.note };
+                    activeNoteRef.current = merged;
+                    setActiveNote(merged);
+                    setAllowPublicUpload(Boolean(merged.allow_public_upload));
+                    onNoteUpdated(merged);
+                }
+            } else {
+                setAllowPublicUpload(prevValue);
+            }
+        } catch {
+            setAllowPublicUpload(prevValue);
+        }
+    };
+
+    const modalContent = (
         <div
+            ref={overlayRef}
+            data-aksara-overlay="true"
+            data-aksara-exiting={isClosing ? 'true' : undefined}
+            role="dialog"
+            aria-modal="true"
             className={`fixed inset-0 z-50 flex overscroll-contain ${
                 isClosing ? 'aksara-backdrop-exit pointer-events-none' : 'aksara-backdrop-enter'
             } ${
                 isFullscreen
                     ? 'p-0 bg-white items-stretch justify-stretch'
-                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-black/60'
+                    : 'items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-neutral-950/50 backdrop-blur-[2px]'
             }`}
             onClick={handleCloseModal}
         >
@@ -774,7 +882,7 @@ export default function KeepNoteModal({
                 } ${
                     isFullscreen
                         ? 'h-full max-w-none max-h-none border-none shadow-none rounded-none'
-                        : 'max-w-4xl rounded-t-[24px] sm:rounded-none border-t-[3px] border-x-[3px] sm:border-[3px] border-black border-b-0 sm:border-b-[3px] shadow-[0px_-4px_0px_0px_rgba(0,0,0,1)] sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] max-h-[90vh] sm:max-h-[92vh] overflow-hidden'
+                        : 'max-w-4xl rounded-t-2xl sm:rounded-2xl border-t-[1.5px] border-x-[1.5px] sm:border-[1.5px] border-neutral-900 border-b-0 sm:border-b-[1.5px] shadow-[0px_-4px_0px_0px_rgba(23,23,23,1)] sm:shadow-[5px_5px_0px_0px_rgba(23,23,23,1)] max-h-[90vh] sm:max-h-[92vh] overflow-hidden'
                 }`}
                 onClick={(e) => e.stopPropagation()}
             >
@@ -783,8 +891,8 @@ export default function KeepNoteModal({
                     <div className="w-12 h-1.5 bg-neutral-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0" />
                 )}
 
-                {/* Header Bar: Group Info, Actions, Aktifkan Deadline, Simpan */}
-                <div className="p-2.5 sm:p-4 border-b-2 border-black bg-[#FFFDF8] shrink-0 space-y-2 select-none">
+                {/* Header Bar */}
+                <div className="p-3 sm:p-4 border-b-[1.5px] border-neutral-900/20 bg-[#FAF8F4] shrink-0 space-y-2.5 select-none">
                     {/* Responsive Header Row(s): Mobile stacks 2 rows (folder on top, actions below); Desktop keeps 1 row */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         {/* Mobile Top Row / Desktop Left: Folder Topic Name + Salin + Pindah/Ganti */}
@@ -877,7 +985,7 @@ export default function KeepNoteModal({
 
                                         {/* Dropdown Menu for selecting new folder */}
                                         {isFolderPickerOpen && (
-                                            <div className="absolute right-0 sm:left-0 sm:right-auto mt-1 w-60 sm:w-64 bg-white border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] z-50 p-2 animate-in fade-in zoom-in-95 duration-100">
+                                            <div className="absolute right-0 sm:left-0 sm:right-auto mt-1 w-60 sm:w-64 bg-white rounded-xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] z-50 p-2 aksara-dropdown-enter">
                                                 <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-black">
                                                     <div className="flex items-center gap-1.5 text-[11px] font-black uppercase font-heading text-black">
                                                         <Folder className="w-3.5 h-3.5" />
@@ -968,23 +1076,27 @@ export default function KeepNoteModal({
                             <div className="flex items-center gap-1">
                                 {canEdit && !isNewNote && (
                                     <div className="flex items-center gap-1 sm:border-l sm:border-neutral-300 sm:pl-1 aksara-panel-enter">
-                                        <button
-                                            type="button"
-                                            onClick={() => onOpenCollab(activeNote)}
-                                            className="p-1 sm:p-1.5 border border-black bg-white hover:bg-[#A388EE] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
-                                            title="Kolaborator Catatan"
-                                        >
-                                            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
-                                        </button>
+                                        {onOpenCollab && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onOpenCollab(activeNote)}
+                                                className="p-1 sm:p-1.5 border border-black bg-white hover:bg-[#A388EE] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                                                title="Kolaborator Catatan"
+                                            >
+                                                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                            </button>
+                                        )}
 
-                                        <button
-                                            type="button"
-                                            onClick={() => onOpenShare(activeNote)}
-                                            className="p-1 sm:p-1.5 border border-black bg-white hover:bg-[#69D2E7] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
-                                            title="Bagikan Catatan"
-                                        >
-                                            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
-                                        </button>
+                                        {onOpenShare && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onOpenShare(activeNote)}
+                                                className="p-1 sm:p-1.5 border border-black bg-white hover:bg-[#69D2E7] transition-colors shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] cursor-pointer"
+                                                title="Bagikan Catatan"
+                                            >
+                                                <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                            </button>
+                                        )}
 
                                         <button
                                             type="button"
@@ -1048,9 +1160,9 @@ export default function KeepNoteModal({
                     </div>
 
                     {/* Row 2: Aktifkan Deadline (Left) & Simpan (Right) */}
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-200">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-200/80">
                         {canEdit ? (
-                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white border-2 border-black px-2 sm:px-2.5 py-1 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:bg-neutral-50 transition-colors shrink-0">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white rounded-lg border-[1.5px] border-neutral-900 px-2.5 py-1 shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)] hover:bg-neutral-50 transition-colors shrink-0">
                                 <input
                                     type="checkbox"
                                     checked={category === 'task'}
@@ -1073,20 +1185,25 @@ export default function KeepNoteModal({
                                             triggerAutoSave({ category: 'regular', deadline: '' });
                                         }
                                     }}
-                                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 accent-black cursor-pointer rounded-none border-2 border-black"
+                                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 accent-neutral-900 cursor-pointer"
                                 />
-                                <span className="text-[11px] sm:text-xs font-heading font-black uppercase text-black flex items-center gap-1">
-                                    <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black" />
+                                <span className="text-[11px] sm:text-xs font-heading font-bold text-neutral-900 flex items-center gap-1">
+                                    <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-neutral-900" />
                                     Aktifkan Deadline
                                 </span>
                             </label>
                         ) : (
-                            <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 bg-neutral-100 border border-black text-[10px] font-black uppercase text-neutral-800 tracking-wider">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="px-2.5 py-0.5 rounded-full bg-neutral-100 border border-neutral-900/30 text-[10px] font-bold text-neutral-700 tracking-wide">
                                     Read-Only (Hanya Baca)
                                 </span>
+                                {canUploadAttachments && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] border border-neutral-900 text-[10px] font-bold text-neutral-900 tracking-wide">
+                                        Mode Tugas (Bisa Upload Berkas)
+                                    </span>
+                                )}
                                 {(category === 'task' || Boolean(deadline)) && (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-rose-700 bg-rose-50 border border-black px-2 py-0.5">
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 rounded-full border border-rose-300 px-2.5 py-0.5">
                                         <Clock className="w-3 h-3 text-rose-600" />
                                         Deadline
                                     </span>
@@ -1110,7 +1227,7 @@ export default function KeepNoteModal({
                     </div>
                 </div>
 
-                {/* Modal Body - Generous Height without Footer */}
+                {/* Modal Body */}
                 <div
                     className={`flex-1 ${
                         isFullscreen
@@ -1118,8 +1235,8 @@ export default function KeepNoteModal({
                             : 'p-3 sm:p-5 overflow-y-auto space-y-3 sm:space-y-4'
                     }`}
                 >
-                    {/* 1. Pilih Tipe Format Dulu: Teks, Checklist, or Sketsa (+ Lampiran) - 4 Equal Grid Columns */}
-                    <div className="shrink-0 grid grid-cols-4 border-2 border-black bg-white select-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] divide-x-2 divide-black">
+                    {/* 1. Pilih Tipe Format */}
+                    <div className="shrink-0 grid grid-cols-4 rounded-xl overflow-hidden border-[1.5px] border-neutral-900 bg-white select-none shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] divide-x-[1.5px] divide-neutral-900">
                         <button
                             type="button"
                             onClick={() => {
@@ -1127,15 +1244,15 @@ export default function KeepNoteModal({
                                 setShowAttachments(false);
                                 triggerAutoSave({ noteType: 'text' });
                             }}
-                            className={`py-1.5 px-1 font-heading font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                                noteType === 'text' && !showAttachments ? 'bg-[#FFDC58]' : 'bg-white hover:bg-neutral-50'
+                            className={`py-2 px-1 font-heading font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                noteType === 'text' && !showAttachments ? 'bg-[#FFE066]' : 'bg-white hover:bg-neutral-50'
                             }`}
                             title={hasText ? 'Ada isi teks' : 'Teks catatan'}
                         >
                             <FileText className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Teks</span>
                             {hasText && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-black bg-black text-white rounded-full shrink-0 leading-none shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]">
+                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-neutral-900 text-white rounded-full shrink-0 leading-none">
                                     Ada
                                 </span>
                             )}
@@ -1147,15 +1264,15 @@ export default function KeepNoteModal({
                                 setShowAttachments(false);
                                 triggerAutoSave({ noteType: 'checklist' });
                             }}
-                            className={`py-1.5 px-1 font-heading font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                                noteType === 'checklist' && !showAttachments ? 'bg-[#7FBC8C]' : 'bg-white hover:bg-neutral-50'
+                            className={`py-2 px-1 font-heading font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                noteType === 'checklist' && !showAttachments ? 'bg-[#BDEFD0]' : 'bg-white hover:bg-neutral-50'
                             }`}
                             title={checklistCount > 0 ? `${checklistCount} item checklist` : 'Checklist'}
                         >
                             <CheckSquare className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Checklist</span>
                             {checklistCount > 0 && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-black bg-black text-white rounded-full shrink-0 leading-none shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]">
+                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-neutral-900 text-white rounded-full shrink-0 leading-none">
                                     {checklistCount}
                                 </span>
                             )}
@@ -1167,15 +1284,15 @@ export default function KeepNoteModal({
                                 setShowAttachments(false);
                                 triggerAutoSave({ noteType: 'drawing' });
                             }}
-                            className={`py-1.5 px-1 font-heading font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                                noteType === 'drawing' && !showAttachments ? 'bg-[#A388EE]' : 'bg-white hover:bg-neutral-50'
+                            className={`py-2 px-1 font-heading font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                noteType === 'drawing' && !showAttachments ? 'bg-[#D7CCFA]' : 'bg-white hover:bg-neutral-50'
                             }`}
                             title={hasDrawing ? 'Ada sketsa coretan' : 'Sketsa'}
                         >
                             <PenTool className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Sketsa</span>
                             {hasDrawing && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-black bg-black text-white rounded-full shrink-0 leading-none shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]">
+                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-neutral-900 text-white rounded-full shrink-0 leading-none">
                                     Ada
                                 </span>
                             )}
@@ -1183,15 +1300,15 @@ export default function KeepNoteModal({
                         <button
                             type="button"
                             onClick={() => setShowAttachments(!showAttachments)}
-                            className={`py-1.5 px-1 font-heading font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-                                showAttachments ? 'bg-[#69D2E7]' : 'bg-[#F4F0EA] hover:bg-neutral-100'
+                            className={`py-2 px-1 font-heading font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                showAttachments ? 'bg-[#BDEEF9]' : 'bg-[#FAF8F4] hover:bg-neutral-100'
                             }`}
                             title={attachmentsCount > 0 ? `${attachmentsCount} berkas lampiran` : 'Buka / Tutup Lampiran Berkas'}
                         >
                             <Paperclip className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Berkas</span>
                             {attachmentsCount > 0 && (
-                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-black bg-black text-white rounded-full shrink-0 leading-none shadow-[1px_1px_0px_0px_rgba(0,0,0,0.4)]">
+                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-neutral-900 text-white rounded-full shrink-0 leading-none">
                                     {attachmentsCount}
                                 </span>
                             )}
@@ -1212,15 +1329,15 @@ export default function KeepNoteModal({
                                 triggerAutoSave({ title: e.target.value });
                             }}
                             placeholder="Judul catatan..."
-                            className={`w-full text-base sm:text-xl font-heading font-black border-2 border-black p-2 sm:p-2.5 bg-[#FFFDF8] focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase tracking-tight box-border ${
+                            className={`w-full text-base sm:text-xl font-heading font-bold rounded-xl border-[1.5px] border-neutral-900 px-3 py-2.5 bg-[#FAF8F4] focus:bg-white focus:outline-none shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] tracking-tight box-border ${
                                 !canEdit ? 'cursor-default select-text' : ''
                             }`}
                         />
                     </div>
 
-                    {/* 3. Panel Deadline (Hanya jika Aktifkan Deadline dicentang atau memiliki deadline) */}
+                    {/* 3. Panel Deadline */}
                     {(category === 'task' || Boolean(deadline)) && (
-                        <div className="shrink-0 p-2 sm:p-2.5 bg-[#FFF3D6] border-2 border-black flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] max-w-full overflow-hidden aksara-panel-enter">
+                        <div className="shrink-0 p-2.5 sm:p-3 rounded-xl bg-[#FFF3D6] border-[1.5px] border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] max-w-full overflow-hidden aksara-panel-enter">
                             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                                 <span className="text-[11px] sm:text-xs font-black uppercase text-black flex items-center gap-1 shrink-0">
                                     <Clock className="w-3.5 h-3.5" />
@@ -1272,6 +1389,21 @@ export default function KeepNoteModal({
                                     noteId={activeNote.id}
                                     attachments={activeNote.attachments || []}
                                     canEdit={canEdit}
+                                    canUpload={canUploadAttachments}
+                                    canDelete={canEdit}
+                                    allowPublicUpload={allowPublicUpload}
+                                    canTogglePublicUpload={canManageTaskUpload}
+                                    isNotePubliclyShared={isNotePubliclyShared}
+                                    onTogglePublicUpload={handleTogglePublicUpload}
+                                    onAttachmentsUpdated={(nextAttachments) => {
+                                        const updated = {
+                                            ...(activeNoteRef.current || activeNote),
+                                            attachments: nextAttachments,
+                                        };
+                                        activeNoteRef.current = updated;
+                                        setActiveNote(updated);
+                                        onNoteUpdated(updated);
+                                    }}
                                     settings={systemSettings}
                                 />
                             ) : (
@@ -1349,4 +1481,10 @@ export default function KeepNoteModal({
             </div>
         </div>
     );
+
+    if (typeof document !== 'undefined') {
+        return createPortal(modalContent, document.body);
+    }
+
+    return modalContent;
 }

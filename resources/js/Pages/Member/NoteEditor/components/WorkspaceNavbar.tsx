@@ -175,42 +175,42 @@ export default function WorkspaceNavbar({
                 {/* 1. Back Button */}
                 <Link
                     href={backHref}
-                    className="w-8 h-8 sm:w-9 sm:h-9 bg-white hover:bg-[#FFDC58] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all shrink-0 cursor-pointer flex items-center justify-center"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white hover:bg-[#FFE066] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all shrink-0 cursor-pointer flex items-center justify-center"
                     title={canEdit ? 'Kembali ke Daftar Ruang Kerja' : (user ? 'Kembali ke Ruang Kerja' : 'Kembali ke Beranda')}
                 >
-                    <ArrowLeft className="w-4 h-4 text-black stroke-[2.5]" />
+                    <ArrowLeft className="w-4 h-4 text-neutral-900 stroke-[2.25]" />
                 </Link>
 
-                {/* 2. Structured Neo-Brutalist Workspace / Group Title Pill */}
+                {/* 2. Structured Soft Neo-Brutalist Workspace / Group Title Pill */}
                 {isGroupSharedView ? (
-                    <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] min-w-0 flex-1 sm:flex-initial max-w-[calc(100vw-165px)] sm:max-w-[300px] md:max-w-[380px]">
+                    <div className="h-8 sm:h-9 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-white border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] min-w-0 flex-1 sm:flex-initial sm:max-w-[300px] md:max-w-[380px]">
                         <span
-                            className="w-2.5 h-2.5 sm:w-3 sm:h-3 border border-black shrink-0"
-                            style={{ backgroundColor: sharedGroup?.color || groups[0]?.color || '#FFDC58' }}
+                            className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-neutral-900 shrink-0"
+                            style={{ backgroundColor: sharedGroup?.color || groups[0]?.color || '#FFE066' }}
                         />
                         <span
-                            className="font-heading font-black text-xs sm:text-sm uppercase tracking-tight text-black truncate min-w-0 flex-1"
+                            className="font-heading font-bold text-xs sm:text-sm tracking-tight text-neutral-900 truncate min-w-0 flex-1 leading-none"
                             title={`${topicLabel}: ${sharedGroup?.name || groups[0]?.name}`}
                         >
                             {sharedGroup?.name || groups[0]?.name}
                         </span>
-                        <span className={`hidden sm:inline-block px-1.5 py-0.2 border border-black text-[9px] font-black uppercase tracking-wider shrink-0 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] ${
-                            canEdit ? 'bg-[#A8E6CF] text-emerald-950' : 'bg-neutral-100 text-neutral-800'
+                        <span className={`hidden sm:inline-block px-2 py-0.5 rounded-full border border-neutral-900 text-[10px] font-bold tracking-wide shrink-0 ${
+                            canEdit ? 'bg-[#BDEFD0] text-emerald-950' : 'bg-neutral-100 text-neutral-700'
                         }`}>
                             {topicLabel}
                         </span>
                     </div>
                 ) : (
-                    <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] min-w-0 flex-1 sm:flex-initial max-w-[calc(100vw-165px)] sm:max-w-[320px] md:max-w-[420px]">
-                        <FolderKanban className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0 hidden xs:block" />
+                    <div className="h-8 sm:h-9 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-white border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] min-w-0 flex-1 sm:flex-initial sm:max-w-[320px] md:max-w-[420px]">
+                        <FolderKanban className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900 shrink-0 hidden xs:block" />
                         <span
-                            className="font-heading font-black text-xs sm:text-sm uppercase tracking-tight text-black truncate min-w-0 flex-1"
+                            className="font-heading font-bold text-xs sm:text-sm tracking-tight text-neutral-900 truncate min-w-0 flex-1 leading-none"
                             title={app.name}
                         >
                             {app.name}
                         </span>
-                        <span className={`hidden sm:inline-block px-1.5 py-0.2 border border-black text-[9px] font-black uppercase tracking-wider shrink-0 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] ${
-                            app.is_public ? 'bg-[#A8E6CF] text-emerald-950' : 'bg-neutral-100 text-neutral-800'
+                        <span className={`hidden sm:inline-block px-2 py-0.5 rounded-full border border-neutral-900 text-[10px] font-bold tracking-wide shrink-0 ${
+                            app.is_public ? 'bg-[#BDEFD0] text-emerald-950' : 'bg-neutral-100 text-neutral-700'
                         }`}>
                             {app.is_public ? (canEdit ? 'Publik' : 'Read-Only') : 'Privat'}
                         </span>
@@ -220,28 +220,28 @@ export default function WorkspaceNavbar({
                 {/* 3. Action Buttons (Desktop Individual Buttons, Mobile Aksi Dropdown) */}
                 <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     {/* DESKTOP VIEW (>= md): Full action buttons */}
-                    <div className="hidden md:flex items-center gap-1 sm:gap-1.5 shrink-0">
+                    <div className="hidden md:flex items-center gap-1.5 shrink-0">
                         {/* Save Shared Link Button for non-owners */}
                         {user && !isOwner && (
                             <button
                                 type="button"
                                 onClick={handleToggleSave}
                                 disabled={isSaving}
-                                className={`h-8 sm:h-9 px-2 sm:px-2.5 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase ${
+                                className={`h-8 sm:h-9 px-2.5 rounded-xl border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold ${
                                     savedState
-                                        ? 'bg-[#7FBC8C] hover:bg-[#6fae7c]'
-                                        : 'bg-white hover:bg-[#FFDC58]'
+                                        ? 'bg-[#BDEFD0] hover:bg-[#a9e8c1]'
+                                        : 'bg-white hover:bg-[#FFE066]'
                                 }`}
                                 title={savedState ? 'Link tersimpan di Ruang Kerja Anda (Klik untuk menghapus)' : 'Simpan link ini ke Ruang Kerja Saya'}
                             >
                                 {savedState ? (
                                     <>
-                                        <BookmarkCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.5]" />
+                                        <BookmarkCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900 stroke-[2.25]" />
                                         <span className="hidden sm:inline">Tersimpan</span>
                                     </>
                                 ) : (
                                     <>
-                                        <Bookmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.5]" />
+                                        <Bookmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900 stroke-[2.25]" />
                                         <span className="hidden sm:inline">Simpan Link</span>
                                     </>
                                 )}
@@ -252,10 +252,10 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenEditApp}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-white hover:bg-[#FFDC58] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-white hover:bg-[#FFE066]/60 border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title="Pengaturan & Edit Ruang Kerja"
                             >
-                                <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden sm:inline">Pengaturan</span>
                             </button>
                         )}
@@ -264,10 +264,10 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenDuplicate}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-white hover:bg-[#69D2E7] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-white hover:bg-[#BDEEF9] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title="Duplikat Ruang Kerja Ini"
                             >
-                                <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden lg:inline">Duplikat</span>
                             </button>
                         )}
@@ -276,10 +276,10 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenSync}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-white hover:bg-[#A6E3A1] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-white hover:bg-[#BDEFD0] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title="Tarik Sinkronisasi dari Ruang Kerja Asal"
                             >
-                                <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden lg:inline">Sinkron</span>
                             </button>
                         )}
@@ -288,7 +288,7 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenClones}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-[#E0E7FF] hover:bg-[#c7d2fe] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-[#E0E7FF] hover:bg-[#c7d2fe] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title={`Total ${app.clone_count} kali diduplikat (${app.active_clones_count || 0} pengguna aktif)`}
                             >
                                 <GitFork className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-700" />
@@ -300,13 +300,13 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenCollab}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-white hover:bg-[#A388EE] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-white hover:bg-[#D7CCFA] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title={`Kolaborator (${app.collaborators?.length || 0})`}
                             >
-                                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden xl:inline">Kolaborator</span>
                                 {(app.collaborators?.length || 0) > 0 && (
-                                    <span className="px-1.5 py-0.2 bg-black text-white text-[10px] font-black">
+                                    <span className="px-1.5 py-0.2 rounded-full bg-neutral-900 text-white text-[10px] font-bold">
                                         {app.collaborators?.length}
                                     </span>
                                 )}
@@ -317,13 +317,13 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenCollab}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-white hover:bg-[#A388EE] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-2.5 rounded-xl bg-white hover:bg-[#D7CCFA] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title={`Kolaborator Folder (${sharedGroup?.collaborators?.length || 0})`}
                             >
-                                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden xl:inline">Kolaborator</span>
                                 {(sharedGroup?.collaborators?.length || 0) > 0 && (
-                                    <span className="px-1.5 py-0.2 bg-black text-white text-[10px] font-black">
+                                    <span className="px-1.5 py-0.2 rounded-full bg-neutral-900 text-white text-[10px] font-bold">
                                         {sharedGroup?.collaborators?.length}
                                     </span>
                                 )}
@@ -334,10 +334,10 @@ export default function WorkspaceNavbar({
                             <button
                                 type="button"
                                 onClick={onOpenShare}
-                                className="h-8 sm:h-9 px-2 sm:px-2.5 bg-[#FFDC58] hover:bg-[#FFE57F] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                className="h-8 sm:h-9 px-3 rounded-xl bg-[#FFE066] hover:bg-[#ffe785] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                 title="Bagikan Ruang Kerja"
                             >
-                                <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                 <span className="hidden sm:inline">Bagikan</span>
                             </button>
                         ) : (
@@ -345,43 +345,43 @@ export default function WorkspaceNavbar({
                                 <button
                                     type="button"
                                     onClick={onOpenShare}
-                                    className="h-8 sm:h-9 px-2 sm:px-2.5 bg-[#FFDC58] hover:bg-[#FFE57F] border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-black uppercase"
+                                    className="h-8 sm:h-9 px-3 rounded-xl bg-[#FFE066] hover:bg-[#ffe785] border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1.5 text-xs font-heading font-bold"
                                     title="Bagikan Folder"
                                 >
-                                    <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                                    <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900" />
                                     <span className="hidden sm:inline">Bagikan</span>
                                 </button>
                             )
                         )}
                     </div>
 
-                    {/* MOBILE VIEW (< md): Neo-Brutalist "Aksi" Dropdown */}
+                    {/* MOBILE VIEW (< md): Soft Neo-Brutalist "Aksi" Dropdown */}
                     <div className="relative md:hidden shrink-0" ref={menuRef}>
                         <button
                             type="button"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className={`h-8 sm:h-9 px-2 sm:px-2.5 border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 text-black cursor-pointer transition-all flex items-center gap-1 text-xs font-heading font-black uppercase ${
-                                mobileMenuOpen ? 'bg-[#FFDC58]' : 'bg-white hover:bg-[#FFDC58]'
+                            className={`h-8 sm:h-9 px-2.5 rounded-xl border-[1.5px] border-neutral-900 shadow-[2px_2px_0px_0px_rgba(23,23,23,1)] active:translate-x-0.5 active:translate-y-0.5 text-neutral-900 cursor-pointer transition-all flex items-center gap-1 text-xs font-heading font-bold ${
+                                mobileMenuOpen ? 'bg-[#FFE066]' : 'bg-white hover:bg-[#FFE066]'
                             }`}
                             title="Menu Aksi Ruang Kerja"
                             aria-label="Aksi Ruang Kerja"
                             aria-expanded={mobileMenuOpen}
                         >
-                            <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.5]" />
-                            <span className="text-[11px] font-black uppercase">Aksi</span>
-                            <ChevronDown className={`w-3 h-3 text-black transition-transform duration-150 ${mobileMenuOpen ? 'rotate-180' : ''}`} />
+                            <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-900 stroke-[2.25]" />
+                            <span className="text-[11px] font-bold">Aksi</span>
+                            <ChevronDown className={`w-3 h-3 text-neutral-900 transition-transform duration-150 ${mobileMenuOpen ? 'rotate-180' : ''}`} />
                         </button>
 
                         {mobileMenuOpen && (
                             <>
                                 {/* Backdrop */}
                                 <div
-                                    className="fixed inset-0 z-40 bg-black/20"
+                                    className="fixed inset-0 z-40 bg-neutral-950/20 aksara-backdrop-enter"
                                     onClick={() => setMobileMenuOpen(false)}
                                 />
 
                                 {/* Menu Container */}
-                                <div className="fixed inset-x-3 top-[58px] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-72 max-w-sm mx-auto sm:mx-0 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 font-sans divide-y divide-neutral-100">
+                                <div className="fixed inset-x-3 top-[58px] sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-72 max-w-sm mx-auto sm:mx-0 bg-white rounded-xl border-[1.5px] border-neutral-900 shadow-[4px_4px_0px_0px_rgba(23,23,23,1)] overflow-hidden py-1.5 z-50 aksara-dropdown-enter font-sans divide-y divide-neutral-100">
                                     {/* Bagikan */}
                                     {(!isGroupSharedView || canEdit) && (
                                         <button

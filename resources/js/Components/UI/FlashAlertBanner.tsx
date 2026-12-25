@@ -1,30 +1,44 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { router } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 
 interface FlashAlertBannerProps {
     success?: string | null;
     error?: string | null;
-    duration?: number; // duration in milliseconds, default 5000ms (5s)
+    flashId?: string | null;
+    duration?: number;
 }
+
+const dismissedFlashKeys = new Set<string>();
 
 export default function FlashAlertBanner({
     success,
     error,
+    flashId,
     duration = 5000,
 }: FlashAlertBannerProps) {
+    const { flash } = usePage<PageProps>().props;
+    const resolvedId = flashId ?? flash?.id ?? null;
     const message = error || success;
     const type: 'success' | 'error' = error ? 'error' : 'success';
+    const flashKey = message ? `${resolvedId || 'legacy'}:${type}:${message}` : null;
 
-    const [isVisible, setIsVisible] = useState(Boolean(message));
+    const [isVisible, setIsVisible] = useState<boolean>(() =>
+        Boolean(flashKey && !dismissedFlashKeys.has(flashKey))
+    );
     const [isHovered, setIsHovered] = useState(false);
 
     const barRef = useRef<HTMLDivElement>(null);
     const remainingRef = useRef(duration);
     const lastTimestampRef = useRef<number | null>(null);
     const animFrameRef = useRef<number | null>(null);
+    const activeFlashKeyRef = useRef<string | null>(flashKey);
 
-    // Reset timer function
+    useEffect(() => {
+        activeFlashKeyRef.current = flashKey;
+    }, [flashKey]);
+
     const resetTimer = useCallback(() => {
         remainingRef.current = duration;
         lastTimestampRef.current = null;
@@ -33,29 +47,10 @@ export default function FlashAlertBanner({
         }
     }, [duration]);
 
-    // Reset when a new message arrives or changes
-    useEffect(() => {
-        if (message) {
-            setIsVisible(true);
-            resetTimer();
-        } else {
-            setIsVisible(false);
-        }
-    }, [message, resetTimer]);
-
-    // Also reset on Inertia finish event when message is present
-    useEffect(() => {
-        const removeListener = router.on('finish', () => {
-            if (message) {
-                setIsVisible(true);
-                resetTimer();
-            }
-        });
-        return () => removeListener();
-    }, [message, resetTimer]);
-
-    // Close handler
     const handleClose = useCallback(() => {
+        if (activeFlashKeyRef.current) {
+            dismissedFlashKeys.add(activeFlashKeyRef.current);
+        }
         setIsVisible(false);
         if (animFrameRef.current) {
             cancelAnimationFrame(animFrameRef.current);
@@ -63,13 +58,22 @@ export default function FlashAlertBanner({
         }
     }, []);
 
+    // Only show when a genuinely new (non-dismissed) flash arrives
+    useEffect(() => {
+        if (flashKey && !dismissedFlashKeys.has(flashKey)) {
+            setIsVisible(true);
+            resetTimer();
+        } else {
+            setIsVisible(false);
+        }
+    }, [flashKey, resetTimer]);
+
     // Countdown loop with pause on hover
     useEffect(() => {
-        if (!isVisible || !message) {
+        if (!isVisible || !flashKey) {
             return;
         }
 
-        // If hovered, pause time completely (freeze timer & progress bar)
         if (isHovered) {
             lastTimestampRef.current = null;
             if (animFrameRef.current) {
@@ -79,7 +83,6 @@ export default function FlashAlertBanner({
             return;
         }
 
-        // Running: decrease remaining time smoothly every animation frame
         const tick = (timestamp: number) => {
             if (!lastTimestampRef.current) {
                 lastTimestampRef.current = timestamp;
@@ -110,7 +113,7 @@ export default function FlashAlertBanner({
                 animFrameRef.current = null;
             }
         };
-    }, [isVisible, isHovered, message, duration, handleClose]);
+    }, [isVisible, isHovered, flashKey, duration, handleClose]);
 
     if (!isVisible || !message) {
         return null;
@@ -119,58 +122,62 @@ export default function FlashAlertBanner({
     const isSuccess = type === 'success';
 
     return (
-        <div className="border-t-2 border-black bg-[#FFFDF8] py-2.5 select-none transition-all duration-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div
-                    onMouseEnter={() => setIsHovered(true)}
-                    onMouseLeave={() => setIsHovered(false)}
-                    onTouchStart={() => setIsHovered(true)}
-                    onTouchEnd={() => setIsHovered(false)}
-                    className={`relative overflow-hidden flex flex-col border-2 border-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] ${
-                        isSuccess ? 'bg-[#7FBC8C]' : 'bg-[#FF6B6B]'
-                    }`}
-                >
-                    {/* Alert Message Content */}
-                    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-6 h-6 bg-white border border-black flex items-center justify-center shrink-0 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)]">
-                                {isSuccess ? (
-                                    <CheckCircle2 className="w-4 h-4 text-black" />
-                                ) : (
-                                    <AlertTriangle className="w-4 h-4 text-black" />
-                                )}
-                            </div>
-                            <span className="text-xs sm:text-sm font-black font-heading uppercase tracking-wide text-black truncate">
-                                {message}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                            {isHovered && (
-                                <span className="text-[10px] font-heading font-black uppercase px-1.5 py-0.5 bg-black text-white border border-black hidden xs:inline-block">
-                                    Dijeda
-                                </span>
-                            )}
-                            <button
-                                type="button"
-                                onClick={handleClose}
-                                className="p-1 hover:bg-black/10 border border-transparent hover:border-black transition-colors cursor-pointer shrink-0"
-                                title="Tutup pemberitahuan"
-                                aria-label="Tutup"
-                            >
-                                <X className="w-4 h-4 text-black" />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Countdown Progress Bar Track */}
-                    <div className="h-1.5 w-full bg-black/20 overflow-hidden">
+        <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-[4.25rem] sm:top-20 right-3 left-3 sm:left-auto sm:w-[400px] z-[70] pointer-events-none select-none aksara-toast-enter"
+        >
+            <div
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+                onTouchStart={() => setIsHovered(true)}
+                onTouchEnd={() => setIsHovered(false)}
+                className={`pointer-events-auto relative overflow-hidden flex flex-col rounded-xl border-[1.5px] border-neutral-900 shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] ${
+                    isSuccess ? 'bg-[#E9F9EE]' : 'bg-[#FFEAEA]'
+                }`}
+            >
+                <div className="flex items-start justify-between gap-3 px-3.5 py-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
                         <div
-                            ref={barRef}
-                            className="h-full bg-black will-change-[width]"
-                            style={{ width: '100%' }}
-                        />
+                            className={`w-7 h-7 rounded-lg border-[1.5px] border-neutral-900 flex items-center justify-center shrink-0 shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)] ${
+                                isSuccess ? 'bg-[#7FBC8C]' : 'bg-[#FF6B6B]'
+                            }`}
+                        >
+                            {isSuccess ? (
+                                <CheckCircle2 className="w-4 h-4 text-neutral-900" />
+                            ) : (
+                                <AlertTriangle className="w-4 h-4 text-neutral-900" />
+                            )}
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-heading font-bold uppercase tracking-wider text-neutral-600">
+                                {isSuccess ? 'Berhasil' : 'Perhatian'}
+                                {isHovered ? ' • Dijeda' : ''}
+                            </p>
+                            <p className="text-xs sm:text-sm font-semibold text-neutral-900 leading-snug break-words">
+                                {message}
+                            </p>
+                        </div>
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        className="p-1 rounded-lg hover:bg-neutral-900/10 text-neutral-700 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
+                        title="Tutup pemberitahuan"
+                        aria-label="Tutup"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {/* Countdown Progress Bar */}
+                <div className="h-1 w-full bg-neutral-900/10 overflow-hidden">
+                    <div
+                        ref={barRef}
+                        className={`h-full will-change-[width] ${isSuccess ? 'bg-[#2E8540]' : 'bg-[#DC2626]'}`}
+                        style={{ width: '100%' }}
+                    />
                 </div>
             </div>
         </div>

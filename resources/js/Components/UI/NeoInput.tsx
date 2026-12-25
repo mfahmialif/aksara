@@ -19,27 +19,27 @@ export function NeoInput({
     return (
         <div className="w-full">
             {label && (
-                <label htmlFor={inputId} className="block text-sm font-bold uppercase tracking-wider text-black mb-1.5 font-heading">
+                <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5 font-heading">
                     {label}
                 </label>
             )}
             <input
                 id={inputId}
                 className={`
-                    w-full px-3.5 py-2.5 bg-white text-black
-                    border-2 border-black
-                    shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]
-                    focus:outline-none focus:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]
+                    w-full px-3.5 py-2.5 bg-white text-neutral-900
+                    rounded-lg border-[1.5px] border-neutral-900
+                    shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]
+                    focus:outline-none focus:shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] focus:bg-[#FFFDF8]
                     transition-all duration-150 font-medium text-sm
                     placeholder:text-neutral-400
                     disabled:bg-neutral-100 disabled:opacity-75 disabled:cursor-not-allowed
-                    ${error ? 'border-rose-500 shadow-[3px_3px_0px_0px_rgba(244,63,94,1)]' : ''}
+                    ${error ? 'border-rose-500 shadow-[2px_2px_0px_0px_rgba(244,63,94,1)]' : ''}
                     ${className}
                 `}
                 {...props}
             />
-            {error && <p className="mt-1 text-xs font-bold text-rose-600">{error}</p>}
-            {helperText && !error && <p className="mt-1 text-xs text-neutral-600 font-medium">{helperText}</p>}
+            {error && <p className="mt-1 text-xs font-semibold text-rose-600">{error}</p>}
+            {helperText && !error && <p className="mt-1 text-xs text-neutral-500 font-medium">{helperText}</p>}
         </div>
     );
 }
@@ -63,27 +63,27 @@ export function NeoTextarea({
     return (
         <div className="w-full">
             {label && (
-                <label htmlFor={inputId} className="block text-sm font-bold uppercase tracking-wider text-black mb-1.5 font-heading">
+                <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5 font-heading">
                     {label}
                 </label>
             )}
             <textarea
                 id={inputId}
                 className={`
-                    w-full px-3.5 py-2.5 bg-white text-black
-                    border-2 border-black
-                    shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]
-                    focus:outline-none focus:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]
+                    w-full px-3.5 py-2.5 bg-white text-neutral-900
+                    rounded-lg border-[1.5px] border-neutral-900
+                    shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]
+                    focus:outline-none focus:shadow-[3px_3px_0px_0px_rgba(23,23,23,1)] focus:bg-[#FFFDF8]
                     transition-all duration-150 font-medium text-sm
                     placeholder:text-neutral-400
                     disabled:bg-neutral-100 disabled:opacity-75 disabled:cursor-not-allowed
-                    ${error ? 'border-rose-500 shadow-[3px_3px_0px_0px_rgba(244,63,94,1)]' : ''}
+                    ${error ? 'border-rose-500 shadow-[2px_2px_0px_0px_rgba(244,63,94,1)]' : ''}
                     ${className}
                 `}
                 {...props}
             />
-            {error && <p className="mt-1 text-xs font-bold text-rose-600">{error}</p>}
-            {helperText && !error && <p className="mt-1 text-xs text-neutral-600 font-medium">{helperText}</p>}
+            {error && <p className="mt-1 text-xs font-semibold text-rose-600">{error}</p>}
+            {helperText && !error && <p className="mt-1 text-xs text-neutral-500 font-medium">{helperText}</p>}
         </div>
     );
 }
@@ -117,33 +117,33 @@ export function NeoSelect({
     return (
         <div className="w-full">
             {label && (
-                <label htmlFor={inputId} className="block text-sm font-bold uppercase tracking-wider text-black mb-1.5 font-heading">
+                <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5 font-heading">
                     {label}
                 </label>
             )}
             <select
                 id={inputId}
                 className={`
-                    w-full px-3.5 py-2.5 bg-white text-black
-                    border-2 border-black
-                    shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]
-                    focus:outline-none focus:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)]
-                    transition-all duration-150 font-bold text-sm
+                    w-full px-3.5 py-2.5 bg-white text-neutral-900
+                    rounded-lg border-[1.5px] border-neutral-900
+                    shadow-[2px_2px_0px_0px_rgba(23,23,23,1)]
+                    focus:outline-none focus:shadow-[3px_3px_0px_0px_rgba(23,23,23,1)]
+                    transition-all duration-150 font-semibold text-sm
                     cursor-pointer
-                    ${error ? 'border-rose-500 shadow-[3px_3px_0px_0px_rgba(244,63,94,1)]' : ''}
+                    ${error ? 'border-rose-500 shadow-[2px_2px_0px_0px_rgba(244,63,94,1)]' : ''}
                     ${className}
                 `}
                 {...props}
             >
                 {options && options.map((opt) => (
-                    <option key={opt.value} value={opt.value} disabled={opt.disabled} className="text-black bg-white py-1">
+                    <option key={opt.value} value={opt.value} disabled={opt.disabled} className="text-neutral-900 bg-white py-1">
                         {opt.label}
                     </option>
                 ))}
                 {children}
             </select>
-            {error && <p className="mt-1 text-xs font-bold text-rose-600">{error}</p>}
-            {helperText && !error && <p className="mt-1 text-xs text-neutral-600 font-medium">{helperText}</p>}
+            {error && <p className="mt-1 text-xs font-semibold text-rose-600">{error}</p>}
+            {helperText && !error && <p className="mt-1 text-xs text-neutral-500 font-medium">{helperText}</p>}
         </div>
     );
 }
@@ -160,14 +160,14 @@ export function NeoBadge({
     className = '',
 }: NeoBadgeProps) {
     const colors = {
-        yellow: 'bg-[#FFDC58] text-black',
-        purple: 'bg-[#A388EE] text-black',
-        mint: 'bg-[#7FBC8C] text-black',
-        coral: 'bg-[#FF6B6B] text-black',
-        sky: 'bg-[#69D2E7] text-black',
-        pink: 'bg-[#FF8FAB] text-black',
-        orange: 'bg-[#FFA94D] text-black',
-        white: 'bg-white text-black',
+        yellow: 'bg-[#FFE066] text-neutral-900',
+        purple: 'bg-[#D7CCFA] text-neutral-900',
+        mint: 'bg-[#BDEFD0] text-neutral-900',
+        coral: 'bg-[#FFD0D0] text-neutral-900',
+        sky: 'bg-[#BDEEF9] text-neutral-900',
+        pink: 'bg-[#FFD1DF] text-neutral-900',
+        orange: 'bg-[#FFE0B5] text-neutral-900',
+        white: 'bg-white text-neutral-900',
         gray: 'bg-neutral-200 text-neutral-800',
     };
 
@@ -175,9 +175,10 @@ export function NeoBadge({
         <span
             className={`
                 inline-flex items-center gap-1 px-2.5 py-0.5
-                border-2 border-black
-                shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]
-                text-xs font-black uppercase tracking-wider
+                rounded-full border-[1.5px] border-neutral-900
+                shadow-[1.5px_1.5px_0px_0px_rgba(23,23,23,1)]
+                text-[11px] font-bold tracking-wide
+                font-heading
                 ${colors[variant]}
                 ${className}
             `}
