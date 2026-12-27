@@ -964,6 +964,7 @@ class NoteAppController extends Controller
                             'file_path' => $attachment->file_path,
                             'mime_type' => $attachment->mime_type,
                             'file_size' => $attachment->file_size,
+                            'uploaded_by' => $attachment->uploaded_by,
                         ]);
                     }
                 }
@@ -1380,6 +1381,7 @@ class NoteAppController extends Controller
                             'file_path' => $att->file_path,
                             'mime_type' => $att->mime_type,
                             'file_size' => $att->file_size,
+                            'uploaded_by' => $att->uploaded_by,
                         ]);
                     }
 

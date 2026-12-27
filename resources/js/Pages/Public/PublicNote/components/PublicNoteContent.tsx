@@ -189,6 +189,11 @@ export default function PublicNoteContent({
                                             <p className="text-[10px] text-neutral-500 font-bold uppercase">
                                                 {att.formatted_size}
                                             </p>
+                                            {att.uploader?.name && (
+                                                <p className="text-[10px] text-neutral-500 font-medium truncate mt-0.5" title={`Dikirim oleh ${att.uploader.name}`}>
+                                                    Dikirim oleh <span className="font-semibold text-neutral-700">{att.uploader.name}</span>
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 

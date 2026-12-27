@@ -469,6 +469,7 @@ class NoteController extends Controller
                 'file_path' => $path,
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
                 'file_size' => $fileSize,
+                'uploaded_by' => $user?->id,
             ]);
 
             $savedAttachments[] = $attachment;

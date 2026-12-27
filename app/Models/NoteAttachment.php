@@ -17,6 +17,7 @@ class NoteAttachment extends Model
         'file_path',
         'mime_type',
         'file_size',
+        'uploaded_by',
     ];
 
     protected $appends = [
@@ -31,6 +32,11 @@ class NoteAttachment extends Model
     public function note(): BelongsTo
     {
         return $this->belongsTo(Note::class);
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
     }
 
     public function getUrlAttribute(): string

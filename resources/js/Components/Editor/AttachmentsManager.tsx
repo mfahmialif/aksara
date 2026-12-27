@@ -397,11 +397,16 @@ export default function AttachmentsManager({
                                     </div>
                                 )}
 
-                                <div className="overflow-hidden">
+                                <div className="min-w-0 overflow-hidden">
                                     <p className="text-xs font-bold text-neutral-900 truncate" title={att.file_name}>
                                         {att.file_name}
                                     </p>
                                     <p className="text-[10px] text-neutral-500 font-semibold uppercase">{att.formatted_size}</p>
+                                    {att.uploader?.name && (
+                                        <p className="text-[10px] text-neutral-500 font-medium truncate mt-0.5" title={`Dikirim oleh ${att.uploader.name}`}>
+                                            Dikirim oleh <span className="font-semibold text-neutral-700">{att.uploader.name}</span>
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 

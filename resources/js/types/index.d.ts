@@ -110,6 +110,11 @@ export interface NoteAttachment {
     formatted_size: string;
     is_image: boolean;
     is_pdf: boolean;
+    uploaded_by?: string | null;
+    uploader?: {
+        id: string;
+        name: string;
+    } | null;
     created_at: string;
 }
 

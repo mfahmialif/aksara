@@ -66,7 +66,7 @@ class Note extends Model
 
     public function attachments(): HasMany
     {
-        return $this->hasMany(NoteAttachment::class);
+        return $this->hasMany(NoteAttachment::class)->with('uploader:id,name');
     }
 
     public function collaborators(): MorphMany

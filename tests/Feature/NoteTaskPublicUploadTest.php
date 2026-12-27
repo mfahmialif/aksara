@@ -150,11 +150,14 @@ class NoteTaskPublicUploadTest extends TestCase
             ]);
 
         $uploadResponse->assertOk()
-            ->assertJson(['success' => true]);
+            ->assertJson(['success' => true])
+            ->assertJsonPath('attachments.0.uploaded_by', $student->id)
+            ->assertJsonPath('attachments.0.uploader.name', $student->name);
 
         $this->assertDatabaseHas('note_attachments', [
             'note_id' => $note->id,
             'file_name' => 'tugas_budi.pdf',
+            'uploaded_by' => $student->id,
         ]);
 
         $attachment = NoteAttachment::where('note_id', $note->id)->firstOrFail();
