@@ -864,6 +864,7 @@ export default function NoteEditor({
                 canEdit={can_edit}
                 isOwner={is_owner}
                 isPublicView={is_public_view}
+                redirectOnUnpublishUrl={`/app/${localApp.id}`}
                 onSharingUpdated={(updated) => {
                     setLocalApp((prev) => ({
                         ...prev,
@@ -900,6 +901,7 @@ export default function NoteEditor({
                     canEdit={can_edit}
                     isOwner={is_owner}
                     isPublicView={is_public_view}
+                    redirectOnUnpublishUrl={`/app/${localApp.id}`}
                     contextInherited={Boolean(is_public_view && !is_single_note_view)}
                     rootName={is_group_shared_view && selected_group ? `${topicLabel} '${selected_group.name}'` : `Ruang Kerja '${localApp.name}'`}
                     contextPermission={is_group_shared_view && selected_group ? selected_group.public_permission : localApp.public_permission}
@@ -954,6 +956,7 @@ export default function NoteEditor({
                     canEdit={can_edit}
                     isOwner={is_owner}
                     isPublicView={is_public_view}
+                    redirectOnUnpublishUrl={`/app/${localApp.id}`}
                     contextInherited={Boolean(is_public_view && !is_group_shared_view)}
                     rootName={`Ruang Kerja '${localApp.name}'`}
                     contextPermission={localApp.public_permission}

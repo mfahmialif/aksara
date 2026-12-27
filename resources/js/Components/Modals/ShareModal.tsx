@@ -21,6 +21,7 @@ interface ShareModalProps {
     canEdit?: boolean;
     isOwner?: boolean;
     isPublicView?: boolean;
+    redirectOnUnpublishUrl?: string;
     contextInherited?: boolean;
     rootName?: string;
     contextPermission?: 'read' | 'edit';
@@ -44,6 +45,7 @@ export default function ShareModal({
     canEdit = true,
     isOwner = true,
     isPublicView = false,
+    redirectOnUnpublishUrl,
     contextInherited = false,
     rootName,
     contextPermission = 'read',
@@ -62,7 +64,17 @@ export default function ShareModal({
     const [slugError, setSlugError] = useState<string | null>(null);
     const [slugSuccess, setSlugSuccess] = useState<string | null>(null);
 
-    const canConfigure = Boolean(isOwner && !isPublicView);
+    const canConfigure = Boolean(isOwner);
+
+    const getMatchingPublicPrefix = (oldSlug: string): string | null => {
+        if (typeof window === 'undefined' || !isPublicView || !oldSlug) return null;
+        const path = window.location.pathname;
+        if (path === `/s/${oldSlug}`) return '/s/';
+        if (path === `/s/app/${oldSlug}`) return '/s/app/';
+        if (path === `/s/group/${oldSlug}`) return '/s/group/';
+        if (path === `/s/note/${oldSlug}`) return '/s/note/';
+        return null;
+    };
 
     // Availability state
     const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -118,6 +130,7 @@ export default function ShareModal({
         setSlugError(null);
         setSlugSuccess(null);
 
+        const previousSlug = currentSlug;
         const nextIsPublic = !currentIsPublic;
         const endpoint = getEndpoint();
 
@@ -157,8 +170,13 @@ export default function ShareModal({
                     });
                 }
 
-                // Keep page props in sync in background
-                router.reload({ only: ['app', 'groups', 'selected_note'] });
+                // Keep page props in sync in background, or leave the invalidated public URL
+                const publicPrefix = getMatchingPublicPrefix(previousSlug);
+                if (!data.is_public && publicPrefix) {
+                    router.visit(redirectOnUnpublishUrl || '/app');
+                } else {
+                    router.reload({ only: ['app', 'groups', 'selected_note'] });
+                }
             } else {
                 setSlugError(data.message || 'Gagal mengubah status publik.');
             }
@@ -171,7 +189,7 @@ export default function ShareModal({
 
     // Update Public Permission (Read-Only vs Full Access)
     const handleSetPermission = async (newPermission: 'read' | 'edit') => {
-        if (currentPermission === newPermission || !canEdit || updatingPermission) return;
+        if (currentPermission === newPermission || !canConfigure || updatingPermission) return;
 
         setUpdatingPermission(true);
         setSlugError(null);
@@ -291,6 +309,7 @@ export default function ShareModal({
         setSlugError(null);
         setSlugSuccess(null);
 
+        const previousSlug = currentSlug;
         const endpoint = getEndpoint();
 
         try {
@@ -330,7 +349,17 @@ export default function ShareModal({
                     });
                 }
 
-                router.reload({ only: ['app', 'groups', 'selected_note'] });
+                const publicPrefix = getMatchingPublicPrefix(previousSlug);
+                if (publicPrefix && data.public_token && data.public_token !== previousSlug) {
+                    router.visit(`${publicPrefix}${data.public_token}${window.location.search}`, {
+                        replace: true,
+                        preserveState: true,
+                        preserveScroll: true,
+                        only: ['app', 'groups', 'selected_note', 'share_public_token'],
+                    });
+                } else {
+                    router.reload({ only: ['app', 'groups', 'selected_note'] });
+                }
             } else {
                 setSlugError(
                     data.errors?.custom_slug?.[0] ||
