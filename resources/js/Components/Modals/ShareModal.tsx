@@ -7,7 +7,7 @@ import {
     Link as LinkIcon, RefreshCw, AlertCircle, CheckCircle2,
     Eye, Edit3
 } from 'lucide-react';
-import { getCsrfToken } from '@/utils/csrf';
+import { getCsrfHeaders } from '@/utils/csrf';
 
 interface ShareModalProps {
     isOpen: boolean;
@@ -135,14 +135,14 @@ export default function ShareModal({
         const endpoint = getEndpoint();
 
         try {
-            const csrfToken = getCsrfToken();
             const res = await fetch(endpoint, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     is_public: nextIsPublic,
@@ -198,14 +198,14 @@ export default function ShareModal({
         const endpoint = getEndpoint();
 
         try {
-            const csrfToken = getCsrfToken();
             const res = await fetch(endpoint, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     is_public: true,
@@ -313,14 +313,14 @@ export default function ShareModal({
         const endpoint = getEndpoint();
 
         try {
-            const csrfToken = getCsrfToken();
             const res = await fetch(endpoint, {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     is_public: true, // Saving custom slug automatically makes/keeps it public

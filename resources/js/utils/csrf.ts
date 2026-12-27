@@ -1,16 +1,9 @@
+/**
+ * Returns the plaintext CSRF token from <meta name="csrf-token"> for use in the X-CSRF-TOKEN header.
+ * Never returns the encrypted XSRF-TOKEN cookie (Laravel expects that cookie only in X-XSRF-TOKEN).
+ */
 export function getCsrfToken(): string {
     if (typeof document === 'undefined') return '';
-    const xsrfCookie = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
-    if (xsrfCookie) {
-        try {
-            return decodeURIComponent(xsrfCookie);
-        } catch {
-            return xsrfCookie;
-        }
-    }
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 }
 
